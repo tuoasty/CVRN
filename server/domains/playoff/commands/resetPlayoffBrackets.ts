@@ -38,7 +38,8 @@ export async function resetPlayoffBracketsService(
         }
 
         const updateResult = await updateSeasonPlayoffStatus(supabase, seasonId, {
-            playoffStarted: false
+            playoffStarted: false,
+            bracketContestClosesAt: null
         });
         if (!updateResult.ok) {
             logger.error({ seasonId, error: updateResult.error }, "Failed to update season playoff status");

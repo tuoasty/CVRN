@@ -25,6 +25,7 @@ import { toast } from "@/app/utils/toast";
 import { errorCodeToUserMessage } from "@/app/lib/errorMessages";
 import { clientLogger } from "@/app/utils/clientLogger";
 import { PlayoffBracketDisplay } from "./PlayoffBracketDisplay";
+import { BracketContestControl } from "./BracketContestControl";
 import { AlertTriangle, Loader2, Trash2, Trophy, ListOrdered, X } from "lucide-react";
 import { AdminPageHeader } from "@/app/components/admin/AdminPageHeader";
 import { useAdminContextStore } from "@/app/stores/adminContextStore";
@@ -55,6 +56,10 @@ export default function PlayoffManagementPage() {
     }, [brackets, matches]);
 
     const selectedSeason = allSeasons.find((s) => s.id === selectedSeasonId);
+    const playoffMatches = useMemo(
+        () => matches.filter((m) => m.season_id === selectedSeasonId && m.match_type === "playoffs"),
+        [matches, selectedSeasonId],
+    );
     const hasPlayoffStarted = selectedSeason?.playoff_started || false;
 
     const seasonIdValue = selectedSeasonId ?? "";
@@ -247,6 +252,15 @@ export default function PlayoffManagementPage() {
                             </AlertDialog>
                         )}
                     </div>
+                )}
+
+                {seasonIdValue && selectedSeason && (
+                    <BracketContestControl
+                        key={`${seasonIdValue}:${selectedSeason.bracket_contest_closes_at ?? ""}`}
+                        seasonId={seasonIdValue}
+                        season={selectedSeason}
+                        playoffMatches={playoffMatches}
+                    />
                 )}
 
                 {loadingBrackets ? (

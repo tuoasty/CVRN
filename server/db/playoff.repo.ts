@@ -98,17 +98,22 @@ export async function updateSeasonPlayoffStatus(
     data: {
         playoffStarted?: boolean;
         playoffCompleted?: boolean;
+        bracketContestClosesAt?: string | null;
     }
 ): Promise<Result<Season>> {
     const updateData: {
         playoff_started?: boolean;
         playoff_completed?: boolean;
+        bracket_contest_closes_at?: string | null;
     } = {};
     if (data.playoffStarted !== undefined) {
         updateData.playoff_started = data.playoffStarted;
     }
     if (data.playoffCompleted !== undefined) {
         updateData.playoff_completed = data.playoffCompleted;
+    }
+    if (data.bracketContestClosesAt !== undefined) {
+        updateData.bracket_contest_closes_at = data.bracketContestClosesAt;
     }
 
     const {data: row, error} = await supabase
