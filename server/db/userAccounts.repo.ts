@@ -24,13 +24,22 @@ export async function findUserAccount(client: DBClient, userId: string): Promise
     return Ok(data ?? null);
 }
 
-export async function findAllUserAccounts(client: DBClient): Promise<Result<UserAccountRow[]>> {
+export type AuditedAccount = Pick<UserAccountRow, "user_id" | "discord_display_name" | "discord_username">;
+
+export async function findStaffAccounts(client: DBClient, orFilter: string): Promise<Result<UserAccountRow[]>> {
     const {data, error} = await client
         .from("user_accounts")
         .select("*")
+        .or(orFilter)
         .order("discord_display_name", {ascending: true});
     if (error) return Err(serializeError(error, "DB_ERROR"));
     return Ok(data ?? []);
+}
+
+export async function findAuditedAccounts(admin: DBClient): Promise<Result<AuditedAccount[]>> {
+    const {data, error} = await admin.rpc("audit_people");
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok((data ?? []) as AuditedAccount[]);
 }
 
 export async function upsertUserAccount(admin: DBClient, row: UserAccountUpsert): Promise<Result<true>> {
@@ -51,12 +60,6 @@ export async function updateUserAccountRoles(admin: DBClient, userId: string, st
             updated_at: new Date().toISOString(),
         })
         .eq("user_id", userId);
-    if (error) return Err(serializeError(error, "DB_ERROR"));
-    return Ok(true);
-}
-
-export async function deleteUserAccount(admin: DBClient, userId: string): Promise<Result<true>> {
-    const {error} = await admin.from("user_accounts").delete().eq("user_id", userId);
     if (error) return Err(serializeError(error, "DB_ERROR"));
     return Ok(true);
 }

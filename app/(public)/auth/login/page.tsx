@@ -6,8 +6,6 @@ import { signInWithDiscordAction } from "@/app/actions/auth.actions";
 import { Button } from "@/app/components/ui/button";
 
 const ERROR_COPY: Record<string, string> = {
-    no_role: "Your Discord account has no staff role on the CVR server.",
-    discord_unavailable: "Couldn't reach Discord. Try again in a minute.",
     failed: "Sign-in failed. Try again.",
 };
 
@@ -36,9 +34,9 @@ export default function LoginPage() {
     return (
         <div className="page-narrow flex min-h-[calc(100vh-6rem)] items-center">
             <div className="w-full max-w-sm">
-                <h1 className="text-2xl font-semibold">CVR Staff</h1>
+                <h1 className="text-2xl font-semibold">Sign in</h1>
                 <p className="mt-2 text-sm text-muted-foreground">
-                    Staff only. Sign in with the Discord account that holds your CVR staff role.
+                    Sign in with your Discord account.
                 </p>
 
                 <Button onClick={handleDiscord} disabled={discordLoading} className="mt-6 w-full rounded-sm">

@@ -18,6 +18,7 @@ import PublicNavItems from "@/app/components/public/navigation/PublicNavItems";
 import NavbarLogo from "@/app/components/public/navigation/NavbarLogo";
 import { useAccount } from "@/app/components/account/AccountMenu";
 import { AccountPanel } from "@/app/components/account/AccountPanel";
+import { SignInLink } from "@/app/components/account/SignInLink";
 import { InlineSwitch } from "@/app/components/filters/InlineSwitch";
 import { IslandAvatar, NavIsland } from "@/app/components/public/navigation/island/NavIsland";
 import { islandRegionFor } from "@/app/components/public/navigation/island/islandContext";
@@ -119,6 +120,14 @@ export default function PublicNavbar() {
                                         <>
                                             <div data-open="" className="-mx-0.5">
                                                 <AccountPanel account={account} size="row" onNavigate={() => setOpen(false)} />
+                                            </div>
+                                            <div className="h-px bg-border" />
+                                        </>
+                                    )}
+                                    {account === null && (
+                                        <>
+                                            <div data-open="" className="-mx-0.5">
+                                                <SignInLink variant="row" onNavigate={() => setOpen(false)} />
                                             </div>
                                             <div className="h-px bg-border" />
                                         </>

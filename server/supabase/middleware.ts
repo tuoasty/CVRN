@@ -62,11 +62,6 @@ export async function updateSession(request: NextRequest) {
     return redirect;
   };
 
-  const refuse = async () => {
-    await supabase.auth.signOut();
-    return redirectTo("/auth/login?error=no_role");
-  };
-
   if (isHome || isCallback) {
     return supabaseResponse;
   }
@@ -77,7 +72,7 @@ export async function updateSession(request: NextRequest) {
     }
 
     const groups = await getCurrentGroups(supabase as unknown as DBClient);
-    if (!groups.ok || groups.value.length === 0) {
+    if (!groups.ok) {
       return supabaseResponse;
     }
 
@@ -104,8 +99,8 @@ export async function updateSession(request: NextRequest) {
 
     const groups = await getCurrentGroups(db);
     if (!groups.ok || groups.value.length === 0) {
-      logger.info({ user_id: user.id, pathname }, "User has no groups, signing out");
-      return refuse();
+      logger.debug({ user_id: user.id, pathname }, "User has no groups, sending home");
+      return redirectTo("/");
     }
 
     if (!canAccessPath(groups.value, pathname)) {

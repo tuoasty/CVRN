@@ -80,40 +80,50 @@ describe("completeDiscordSignIn", () => {
         expect(supabase.auth.signOut).not.toHaveBeenCalled();
     });
 
-    it("signs out and deletes a brand-new user with no mapped role", async () => {
+    it("saves and audits the handle without the #0 suffix", async () => {
+        mocks.getCurrentGroups.mockResolvedValue(Ok(["statistics"]));
+        const user = {...discordUser, identities: [{...discordUser.identities[0], identity_data: {...discordUser.identities[0].identity_data, name: "kevin#0"}}]};
+
+        await completeDiscordSignIn(client(user), "code");
+
+        expect(mocks.upsertUserAccount).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({discord_username: "kevin"}));
+        expect(mocks.recordAudit).toHaveBeenCalledWith(expect.objectContaining({snapshot: expect.objectContaining({username: "kevin"})}));
+    });
+
+    it("keeps a brand-new user with no mapped role as a player", async () => {
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
         const supabase = client();
 
         const result = await completeDiscordSignIn(supabase, "code");
 
-        expect(result.ok).toBe(false);
-        if (!result.ok) expect(result.error.reason).toBe("no_role");
-        expect(supabase.auth.signOut).toHaveBeenCalled();
-        expect(mocks.deleteUserAccount).toHaveBeenCalledWith(expect.anything(), "u1");
-        expect(mocks.deleteUser).toHaveBeenCalledWith("u1");
+        expect(result).toEqual(Ok({groups: []}));
+        expect(supabase.auth.signOut).not.toHaveBeenCalled();
+        expect(mocks.deleteUserAccount).not.toHaveBeenCalled();
+        expect(mocks.deleteUser).not.toHaveBeenCalled();
+        expect(mocks.recordAudit).not.toHaveBeenCalled();
     });
 
-    it("keeps an existing account when it has no mapped role", async () => {
+    it("keeps an existing account that lost its roles as a player", async () => {
         mocks.findUserAccount.mockResolvedValue(Ok({user_id: "u1", discord_user_id: "d1", role_ids: ["r1"], roles_verified_at: null, roles_valid_until: null}));
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
         const supabase = client();
 
         const result = await completeDiscordSignIn(supabase, "code");
 
-        expect(result.ok).toBe(false);
-        expect(supabase.auth.signOut).toHaveBeenCalled();
-        expect(mocks.deleteUser).not.toHaveBeenCalled();
-        expect(mocks.deleteUserAccount).not.toHaveBeenCalled();
+        expect(result).toEqual(Ok({groups: []}));
+        expect(supabase.auth.signOut).not.toHaveBeenCalled();
     });
 
-    it("reports discord_unavailable when Discord errors on first sign-in", async () => {
-        mocks.getGuildMember.mockResolvedValue(Err({message: "down", code: "INTEGRATION_ERROR"}));
+    it("signs in a new user when Discord errors, with no roles", async () => {
+        mocks.getGuildMember.mockResolvedValue(Err({message: "429", code: "INTEGRATION_ERROR"}));
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
+        const supabase = client();
 
-        const result = await completeDiscordSignIn(client(), "code");
+        const result = await completeDiscordSignIn(supabase, "code");
 
-        expect(result.ok).toBe(false);
-        if (!result.ok) expect(result.error.reason).toBe("discord_unavailable");
+        expect(result).toEqual(Ok({groups: []}));
+        expect(mocks.upsertUserAccount).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({role_ids: [], roles_valid_until: null}));
+        expect(supabase.auth.signOut).not.toHaveBeenCalled();
     });
 
     it("accepts the owner even when not a member of the guild", async () => {
@@ -165,33 +175,19 @@ describe("completeDiscordSignIn", () => {
         });
     });
 
-    it("records signIn denied with reason and the Discord snapshot for a refused new user", async () => {
-        mocks.getCurrentGroups.mockResolvedValue(Ok([]));
+    it("signs out and records denied with the user id when the group lookup fails", async () => {
+        mocks.getCurrentGroups.mockResolvedValue(Err({message: "boom", code: "DB_ERROR"}));
+        const supabase = client();
 
-        await completeDiscordSignIn(client(), "code");
+        const result = await completeDiscordSignIn(supabase, "code");
 
-        expect(mocks.recordAudit).toHaveBeenCalledWith({
-            kind: "auth",
-            userId: null,
-            groups: [],
-            action: "signIn",
-            outcome: "denied",
-            target: {reason: "no_role"},
-            snapshot: {discordUserId: "d1", displayName: "Kevin", username: "kevin", avatarUrl: "https://cdn.discordapp.com/a.png"},
-        });
-    });
-
-    it("keeps the user id on a refused existing account", async () => {
-        mocks.findUserAccount.mockResolvedValue(Ok({user_id: "u1", discord_user_id: "d1", role_ids: ["r1"], roles_verified_at: null, roles_valid_until: null}));
-        mocks.getGuildMember.mockResolvedValue(Err({message: "down", code: "INTEGRATION_ERROR"}));
-        mocks.getCurrentGroups.mockResolvedValue(Ok([]));
-
-        await completeDiscordSignIn(client(), "code");
-
+        expect(result.ok).toBe(false);
+        expect(supabase.auth.signOut).toHaveBeenCalled();
+        expect(mocks.deleteUser).not.toHaveBeenCalled();
         expect(mocks.recordAudit).toHaveBeenCalledWith(expect.objectContaining({
             userId: "u1",
             outcome: "denied",
-            target: {reason: "discord_unavailable"},
+            target: {reason: "failed"},
         }));
     });
 

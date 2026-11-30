@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, it, vi} from "vitest";
 import {NextRequest} from "next/server";
-import {Ok} from "@/shared/types/result";
+import {Err, Ok} from "@/shared/types/result";
 
 const mocks = vi.hoisted(() => ({
     getUser: vi.fn(),
@@ -42,23 +42,25 @@ describe("updateSession on /admin", () => {
         expect(response.headers.get("location")).toBe("http://localhost:3000/auth/login?returnUrl=%2Fadmin%2Fstats%3Fweek%3D2");
     });
 
-    it("signs out a session with no account and no groups and sends it to login", async () => {
+    it("sends a zero-group session home without signing it out", async () => {
         mocks.findUserAccount.mockResolvedValue(Ok(null));
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
 
         const response = await updateSession(new NextRequest("http://localhost:3000/admin/teams"));
 
-        expect(mocks.signOut).toHaveBeenCalled();
-        expect(response.headers.get("location")).toBe("http://localhost:3000/auth/login?error=no_role");
+        expect(mocks.signOut).not.toHaveBeenCalled();
+        expect(response.headers.get("location")).toBe("http://localhost:3000/");
     });
 
-    it("signs out a Discord account left with no groups", async () => {
+    it("sends staff whose roles lapsed home without signing them out", async () => {
+        mocks.findUserAccount.mockResolvedValue(Ok({roles_valid_until: new Date(Date.now() - 1000).toISOString()}));
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
 
-        const response = await updateSession(new NextRequest("http://localhost:3000/admin/teams"));
+        const response = await updateSession(new NextRequest("http://localhost:3000/admin/stats"));
 
-        expect(mocks.signOut).toHaveBeenCalled();
-        expect(response.headers.get("location")).toBe("http://localhost:3000/auth/login?error=no_role");
+        expect(mocks.refreshMemberRoles).toHaveBeenCalledWith("u1");
+        expect(mocks.signOut).not.toHaveBeenCalled();
+        expect(response.headers.get("location")).toBe("http://localhost:3000/");
     });
 
     it("refreshes roles when the validity window is about to close", async () => {
@@ -127,8 +129,24 @@ describe("updateSession on /auth/login", () => {
         expect(response.headers.get("location")).toBe("http://localhost:3000/admin/stats");
     });
 
-    it("shows the login page to a session with no groups", async () => {
+    it("sends a signed-in player back to a public return path", async () => {
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
+
+        const response = await updateSession(new NextRequest("http://localhost:3000/auth/login?returnUrl=%2Fas%2Fs3%2Fplayoffs"));
+
+        expect(response.headers.get("location")).toBe("http://localhost:3000/as/s3/playoffs");
+    });
+
+    it("sends a signed-in player home when the return path is an admin page", async () => {
+        mocks.getCurrentGroups.mockResolvedValue(Ok([]));
+
+        const response = await updateSession(new NextRequest("http://localhost:3000/auth/login?returnUrl=%2Fadmin%2Fstats"));
+
+        expect(response.headers.get("location")).toBe("http://localhost:3000/");
+    });
+
+    it("shows the login page when the group lookup fails", async () => {
+        mocks.getCurrentGroups.mockResolvedValue(Err({message: "boom", code: "DB_ERROR"}));
 
         const response = await updateSession(new NextRequest("http://localhost:3000/auth/login"));
 

@@ -23,8 +23,8 @@ const ITEM = cn(
     "disabled:cursor-not-allowed disabled:opacity-60",
 );
 
-export function useAccount(): Account | null {
-    const [account, setAccount] = useState<Account | null>(null);
+export function useAccount(): Account | null | undefined {
+    const [account, setAccount] = useState<Account | null | undefined>(undefined);
 
     useEffect(() => {
         const supabase = createBrowserSupabase();
