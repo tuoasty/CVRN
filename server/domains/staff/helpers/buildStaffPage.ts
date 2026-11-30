@@ -34,7 +34,12 @@ export function buildStaffPage({discordRoles, mappings, accounts, blocks}: Staff
     const blocksByUser = new Map<string, (AccessGroup | null)[]>();
     for (const b of blocks) blocksByUser.set(b.user_id, [...(blocksByUser.get(b.user_id) ?? []), b.group_name]);
 
-    const staff: StaffAccount[] = accounts.map(a => {
+    const isListed = (a: UserAccountRow) =>
+        a.discord_user_id === OWNER_DISCORD_ID
+        || a.role_ids.some(id => groupsByRole.has(id))
+        || blocksByUser.has(a.user_id);
+
+    const staff: StaffAccount[] = accounts.filter(isListed).map(a => {
         const base = {
             userId: a.user_id,
             displayName: a.discord_display_name,

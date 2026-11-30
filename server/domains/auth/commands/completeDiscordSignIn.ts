@@ -3,7 +3,7 @@ import {DBClient} from "@/shared/types/db";
 import {Result} from "@/shared/types/result";
 import {createError, SerializableError} from "@/server/utils/serializeableError";
 import {logger} from "@/server/utils/logger";
-import {deleteUserAccount, findUserAccount, upsertUserAccount} from "@/server/db/userAccounts.repo";
+import {findUserAccount, upsertUserAccount} from "@/server/db/userAccounts.repo";
 import {getGuildMember} from "@/server/discord/client";
 import {getSupabaseAdmin} from "@/server/supabase/admin";
 import {AccessGroup} from "@/shared/types/accessGroup";
@@ -12,7 +12,7 @@ import {nextRoleValidity} from "../helpers/nextRoleValidity";
 import {toMemberLookup} from "../helpers/toMemberLookup";
 import {getCurrentGroups} from "../queries/getCurrentGroups";
 
-export type SignInFailureReason = "no_role" | "discord_unavailable" | "failed";
+export type SignInFailureReason = "failed";
 export type SignInError = SerializableError & {reason: SignInFailureReason};
 
 type DiscordMetadata = {
@@ -91,22 +91,13 @@ export async function completeDiscordSignIn(
     }
 
     const groups = await getCurrentGroups(supabase);
-    if (groups.ok && groups.value.length > 0) {
+    if (!groups.ok) {
+        await supabase.auth.signOut();
+        return refuse("failed", "Group lookup failed", user.id, snapshot);
+    }
+
+    if (groups.value.length > 0) {
         recordAudit({kind: "auth", userId: user.id, groups: groups.value, action: "signIn", outcome: "allowed", snapshot});
-        return {ok: true, value: {groups: groups.value}};
     }
-
-    await supabase.auth.signOut();
-    if (!prior) {
-        await deleteUserAccount(admin, user.id);
-        const {error: deleteError} = await (admin as unknown as {auth: {admin: {deleteUser: (id: string) => Promise<{error: unknown}>}}}).auth.admin.deleteUser(user.id);
-        if (deleteError) logger.error({error: deleteError, userId: user.id}, "Failed to delete refused Discord user");
-    }
-
-    const auditUserId = prior ? user.id : null;
-    if (!groups.ok) return refuse("failed", "Group lookup failed", auditUserId, snapshot);
-    logger.info({discordUserId, lookup: lookup.kind}, "Discord sign-in refused");
-    return lookup.kind === "error"
-        ? refuse("discord_unavailable", "Discord unavailable", auditUserId, snapshot)
-        : refuse("no_role", "No staff role", auditUserId, snapshot);
+    return {ok: true, value: {groups: groups.value}};
 }

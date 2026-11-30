@@ -92,6 +92,23 @@ describe("buildStaffPage", () => {
         expect(page.accounts[0]).toMatchObject({groups: [], blocked: "all"});
     });
 
+    it("lists only the owner, holders of a mapped role, and blocked accounts", () => {
+        const page = buildStaffPage({
+            discordRoles,
+            mappings: [mapping("r1", "admin")],
+            accounts: [
+                account("staff", "100", ["r1"]),
+                account("player", "200", ["r2"]),
+                account("nobody", "300", []),
+                account("blocked", "400", []),
+                account("o", OWNER_DISCORD_ID, []),
+            ],
+            blocks: [block("blocked", null)],
+        });
+
+        expect(page.accounts.map(a => a.userId).sort()).toEqual(["blocked", "o", "staff"]);
+    });
+
     it("the owner has every group and no blocks", () => {
         const page = buildStaffPage({
             discordRoles,

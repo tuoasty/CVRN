@@ -31,6 +31,17 @@ describe("discord client", () => {
         expect(result).toEqual({ok: true, value: {roles: ["r1", "r2"]}});
     });
 
+    it("getGuildMember fails fast with no retries and a short timeout", async () => {
+        const get = vi.spyOn(discordApi, "get").mockResolvedValue({data: {roles: []}});
+
+        await getGuildMember("u1");
+
+        expect(get).toHaveBeenCalledWith("/guilds/g1/members/u1", expect.objectContaining({
+            timeout: 5000,
+            "axios-retry": {retries: 0},
+        }));
+    });
+
     it("getGuildMember returns Ok(null) on 404 with code 10007", async () => {
         vi.spyOn(discordApi, "get").mockRejectedValue(axiosError(404, {code: 10007, message: "Unknown Member"}));
 

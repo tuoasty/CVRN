@@ -4,13 +4,13 @@ import type {DBClient} from "@/shared/types/db";
 
 const mocks = vi.hoisted(() => ({
     findAuditEntries: vi.fn(),
-    findAllUserAccounts: vi.fn(),
+    findAuditedAccounts: vi.fn(),
     admin: {},
 }));
 
 vi.mock("server-only", () => ({}));
 vi.mock("@/server/db/auditLog.repo", () => ({findAuditEntries: mocks.findAuditEntries}));
-vi.mock("@/server/db/userAccounts.repo", () => ({findAllUserAccounts: mocks.findAllUserAccounts}));
+vi.mock("@/server/db/userAccounts.repo", () => ({findAuditedAccounts: mocks.findAuditedAccounts}));
 vi.mock("@/server/supabase/admin", () => ({getSupabaseAdmin: () => mocks.admin}));
 
 import {getAuditLog} from "../getAuditLog";
@@ -40,7 +40,7 @@ function rows(from: number, count: number) {
 
 beforeEach(() => {
     vi.clearAllMocks();
-    mocks.findAllUserAccounts.mockResolvedValue(Ok([
+    mocks.findAuditedAccounts.mockResolvedValue(Ok([
         {user_id: "u1", discord_display_name: "Kev", discord_username: "kev"},
         {user_id: "u2", discord_display_name: null, discord_username: "alt"},
     ]));
@@ -104,12 +104,12 @@ describe("getAuditLog", () => {
         expect(mocks.findAuditEntries).toHaveBeenCalledWith(supabase, expect.objectContaining({action: "completematch"}));
     });
 
-    it("lists people from accounts with the service role, by name", async () => {
+    it("lists only people who appear in the audit log, with the service role, by name", async () => {
         mocks.findAuditEntries.mockResolvedValue(Ok([]));
 
         const result = await getAuditLog(supabase, {});
 
-        expect(mocks.findAllUserAccounts).toHaveBeenCalledWith(mocks.admin);
+        expect(mocks.findAuditedAccounts).toHaveBeenCalledWith(mocks.admin);
         expect(result.ok && result.value.people).toEqual([
             {userId: "u2", displayName: null, username: "alt"},
             {userId: "u1", displayName: "Kev", username: "kev"},

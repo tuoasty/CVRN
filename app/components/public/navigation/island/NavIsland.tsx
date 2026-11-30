@@ -9,6 +9,7 @@ import {useRegions} from "@/app/hooks/useRegions";
 import {useSeasons} from "@/app/hooks/useSeasons";
 import {useAccount, type Account} from "@/app/components/account/AccountMenu";
 import {AccountPanel} from "@/app/components/account/AccountPanel";
+import {SignInLink} from "@/app/components/account/SignInLink";
 import {ISLAND_REGION_CODES, contextHref, islandRegionFor, isPlainLeftClick, seasonForRegionSwitch, type IslandRegionCode} from "./islandContext";
 import {useIslandDrawer, type DrawerKind} from "./useIslandDrawer";
 import {IslandDrawer} from "./IslandDrawer";
@@ -119,7 +120,8 @@ export function NavIsland({variant}: {variant: "desktop" | "row"}) {
     const folded = island !== null && urlRegion !== island;
     const currentRegion = regions.find(r => r.code.toUpperCase() === urlRegion);
     const currentSeason = seasons.find(s => s.slug === params.season && s.region_id === currentRegion?.id);
-    const showAccount = variant === "desktop" && account !== null;
+    const showAccount = variant === "desktop" && !!account;
+    const showSignIn = variant === "desktop" && account === null;
 
     useEffect(() => {
         if (params.region && params.season) {
@@ -221,6 +223,12 @@ export function NavIsland({variant}: {variant: "desktop" | "row"}) {
                     <button {...trigger("account")} aria-label={account.displayName} className={cn("flex items-center px-1.5", SEGMENT_FOCUS)}>
                         <IslandAvatar account={account} size={24} />
                     </button>
+                </>
+            )}
+            {showSignIn && (
+                <>
+                    <Divider />
+                    <SignInLink variant="segment" />
                 </>
             )}
             <IslandDrawer open={open !== null} id={drawerId} label={body ? DRAWER_LABELS[body] : "Island"} size={variant} matchWidth={island !== null}>

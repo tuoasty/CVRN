@@ -136,6 +136,8 @@ export async function getGuildMember(discordUserId: string): Promise<Result<{rol
     try {
         const {data} = await discordApi.get<DiscordMember>(`/guilds/${guildId}/members/${discordUserId}`, {
             headers: authHeaders(token),
+            timeout: 5000,
+            "axios-retry": {retries: 0},
         });
         return Ok({roles: data.roles});
     } catch (error) {

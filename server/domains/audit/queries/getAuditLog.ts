@@ -1,9 +1,9 @@
 import "server-only";
-import {AuditLogRow, DBClient, UserAccountRow} from "@/shared/types/db";
+import {AuditLogRow, DBClient} from "@/shared/types/db";
 import {Ok, Result} from "@/shared/types/result";
 import {getSupabaseAdmin} from "@/server/supabase/admin";
 import {findAuditEntries} from "@/server/db/auditLog.repo";
-import {findAllUserAccounts} from "@/server/db/userAccounts.repo";
+import {findAuditedAccounts, type AuditedAccount} from "@/server/db/userAccounts.repo";
 import type {AuditValue} from "@/shared/auth/auditTarget";
 import type {AuditEntry, AuditPage, AuditPerson, GetAuditLogInput} from "../types";
 
@@ -29,7 +29,7 @@ function personName(person: AuditPerson): string {
     return (person.displayName ?? person.username ?? "").toLowerCase();
 }
 
-function toPeople(accounts: UserAccountRow[]): AuditPerson[] {
+function toPeople(accounts: AuditedAccount[]): AuditPerson[] {
     return accounts
         .map(a => ({userId: a.user_id, displayName: a.discord_display_name, username: a.discord_username}))
         .sort((a, b) => personName(a).localeCompare(personName(b)));
@@ -46,7 +46,7 @@ export async function getAuditLog(supabase: DBClient, input: GetAuditLogInput): 
             outcome: input.outcome,
             limit: PAGE_SIZE + 1,
         }),
-        findAllUserAccounts(getSupabaseAdmin() as unknown as DBClient),
+        findAuditedAccounts(getSupabaseAdmin() as unknown as DBClient),
     ]);
     if (!entries.ok) return entries;
     if (!accounts.ok) return accounts;
