@@ -10,6 +10,7 @@ import {AccessGroup} from "@/shared/types/accessGroup";
 import {AuditSnapshot, recordAudit} from "@/server/domains/audit";
 import {nextRoleValidity} from "../helpers/nextRoleValidity";
 import {toMemberLookup} from "../helpers/toMemberLookup";
+import {toDiscordHandle} from "../helpers/discordHandle";
 import {getCurrentGroups} from "../queries/getCurrentGroups";
 
 export type SignInFailureReason = "failed";
@@ -56,7 +57,7 @@ export async function completeDiscordSignIn(
     const snapshot: AuditSnapshot = {
         discordUserId,
         displayName,
-        username: meta.name ?? null,
+        username: toDiscordHandle(meta.name ?? null),
         avatarUrl: meta.avatar_url ?? null,
     };
 

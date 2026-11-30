@@ -4,6 +4,7 @@ import {Ok, Result} from "@/shared/types/result";
 import {getSupabaseAdmin} from "@/server/supabase/admin";
 import {findAuditEntries} from "@/server/db/auditLog.repo";
 import {findAuditedAccounts, type AuditedAccount} from "@/server/db/userAccounts.repo";
+import {toDiscordHandle} from "@/server/domains/auth/helpers/discordHandle";
 import type {AuditValue} from "@/shared/auth/auditTarget";
 import type {AuditEntry, AuditPage, AuditPerson, GetAuditLogInput} from "../types";
 
@@ -16,7 +17,7 @@ function toEntry(row: AuditLogRow): AuditEntry {
         kind: row.kind === "auth" ? "auth" : "action",
         userId: row.user_id,
         displayName: row.display_name,
-        username: row.username,
+        username: toDiscordHandle(row.username),
         avatarUrl: row.avatar_url,
         groups: row.groups,
         action: row.action,

@@ -116,6 +116,14 @@ describe("getAuditLog", () => {
         ]);
     });
 
+    it("hides the #0 on handles from older audit rows", async () => {
+        mocks.findAuditEntries.mockResolvedValue(Ok([{...row(1), username: "kev#0"}]));
+
+        const result = await getAuditLog(supabase, {});
+
+        expect(result.ok && result.value.entries[0].username).toBe("kev");
+    });
+
     it("returns the entries error", async () => {
         mocks.findAuditEntries.mockResolvedValue(Err({message: "boom", code: "DB_ERROR"}));
 

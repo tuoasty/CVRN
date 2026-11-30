@@ -80,6 +80,16 @@ describe("completeDiscordSignIn", () => {
         expect(supabase.auth.signOut).not.toHaveBeenCalled();
     });
 
+    it("saves and audits the handle without the #0 suffix", async () => {
+        mocks.getCurrentGroups.mockResolvedValue(Ok(["statistics"]));
+        const user = {...discordUser, identities: [{...discordUser.identities[0], identity_data: {...discordUser.identities[0].identity_data, name: "kevin#0"}}]};
+
+        await completeDiscordSignIn(client(user), "code");
+
+        expect(mocks.upsertUserAccount).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({discord_username: "kevin"}));
+        expect(mocks.recordAudit).toHaveBeenCalledWith(expect.objectContaining({snapshot: expect.objectContaining({username: "kevin"})}));
+    });
+
     it("keeps a brand-new user with no mapped role as a player", async () => {
         mocks.getCurrentGroups.mockResolvedValue(Ok([]));
         const supabase = client();
