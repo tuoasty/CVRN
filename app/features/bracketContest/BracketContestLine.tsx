@@ -1,0 +1,29 @@
+"use client";
+
+import {useEffect, useState} from "react";
+import {getBracketContestStatus} from "@/shared/bracketContest/status";
+import {formatContestTime, MAX_TIMEOUT_MS} from "./formatContestTime";
+
+export function BracketContestLine({closesAt}: {closesAt: string}) {
+    const [now, setNow] = useState<number | null>(null);
+
+    useEffect(() => {
+        const first = setTimeout(() => setNow(Date.now()), 0);
+        const ms = Date.parse(closesAt) - Date.now();
+        const flip = ms > 0 && ms <= MAX_TIMEOUT_MS ? setTimeout(() => setNow(Date.now()), ms + 50) : undefined;
+        return () => {
+            clearTimeout(first);
+            if (flip) clearTimeout(flip);
+        };
+    }, [closesAt]);
+
+    const closeMs = Date.parse(closesAt);
+    const status = now === null ? null : getBracketContestStatus({playoff_started: true, bracket_contest_closes_at: closesAt}, now);
+
+    return (
+        <p className="mt-2 min-h-5 text-sm text-muted-foreground">
+            {status === "open" && `Bracket contest closes ${formatContestTime(closeMs)}`}
+            {status === "closed" && `Bracket contest closed ${formatContestTime(closeMs)}`}
+        </p>
+    );
+}

@@ -5,6 +5,7 @@ import { useSeasonContext } from "@/app/(public)/[region]/[season]/context";
 import { buildIncomingMap } from "@/app/hooks/usePlayoffs";
 import { PlayoffBracketDisplay } from "@/app/features/playoffs/PlayoffBracketDisplay";
 import { findChampion, type BracketEntry } from "@/app/features/playoffs/model/bracketModel";
+import { BracketContestLine } from "@/app/features/bracketContest/BracketContestLine";
 import type { PlayoffBracket, Match } from "@/shared/types/db";
 import type { TeamWithRegion } from "@/server/domains/team";
 
@@ -59,6 +60,9 @@ export default function PlayoffsPage({ brackets, matches, teams }: Props) {
                         )}
                         {isCompleted && !championName && " · Completed"}
                     </p>
+                    {hasPlayoffs && season.bracket_contest_closes_at && (
+                        <BracketContestLine closesAt={season.bracket_contest_closes_at} />
+                    )}
                 </div>
 
                 {!hasPlayoffs ? (

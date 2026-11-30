@@ -20,8 +20,7 @@ import {
 import {toast} from "@/app/utils/toast";
 import {errorCodeToUserMessage} from "@/app/lib/errorMessages";
 import {clientLogger} from "@/app/utils/clientLogger";
-
-const MAX_TIMEOUT_MS = 2_147_483_647;
+import {formatContestTime as formatTime, MAX_TIMEOUT_MS} from "@/app/features/bracketContest/formatContestTime";
 
 type Props = {
     seasonId: string;
@@ -33,17 +32,6 @@ function toLocalInputValue(iso: string): string {
     const d = new Date(iso);
     const pad = (n: number) => String(n).padStart(2, "0");
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-}
-
-function formatTime(ms: number): string {
-    return new Date(ms).toLocaleString(undefined, {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-        hour: "2-digit",
-        minute: "2-digit",
-        timeZoneName: "short",
-    });
 }
 
 function buildWarnings(closeMs: number, now: number, playoffMatches: Match[]): string[] {
