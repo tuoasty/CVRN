@@ -68,10 +68,11 @@ export default function PlayoffManagementPage() {
 
     const seasonConfig = configs.find((c) => c.id === selectedSeason?.playoff_config_id);
     const templateKey = seasonConfig?.template;
-    const totalTeams =
+    const seasonTemplate =
         templateKey && templateKey in templates
-            ? templates[templateKey as keyof typeof templates].teams
-            : 0;
+            ? templates[templateKey as keyof typeof templates]
+            : null;
+    const totalTeams = seasonTemplate?.teams ?? 0;
 
     const handleGenerateBracket = async () => {
         if (!seasonIdValue) {
@@ -339,13 +340,14 @@ export default function PlayoffManagementPage() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            {seasonIdValue && totalTeams > 0 && (
+            {seasonIdValue && seasonTemplate && (
                 <SeedChooserDialog
                     open={isSeedDialogOpen}
                     onOpenChange={setIsSeedDialogOpen}
                     seasonId={seasonIdValue}
                     regionId={regionIdValue}
-                    totalTeams={totalTeams}
+                    template={seasonTemplate}
+                    initialSeedOrder={customSeedOrder}
                     onConfirm={(seedOrder) => {
                         setCustomSeedOrder(seedOrder);
                         setIsSeedDialogOpen(false);
