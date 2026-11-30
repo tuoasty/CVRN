@@ -26,6 +26,7 @@ import { errorCodeToUserMessage } from "@/app/lib/errorMessages";
 import { clientLogger } from "@/app/utils/clientLogger";
 import { PlayoffBracketDisplay } from "./PlayoffBracketDisplay";
 import { BracketContestControl } from "./BracketContestControl";
+import { PlayoffConfigPicker } from "./PlayoffConfigPicker";
 import { AlertTriangle, Loader2, Trash2, Trophy, ListOrdered, X } from "lucide-react";
 import { AdminPageHeader } from "@/app/components/admin/AdminPageHeader";
 import { useAdminContextStore } from "@/app/stores/adminContextStore";
@@ -43,7 +44,7 @@ export default function PlayoffManagementPage() {
     const { seasons: allSeasons } = useSeasons();
     const { regions } = useRegions();
     const selectedRegionCode = regions.find((r) => r.id === selectedRegionId)?.code;
-    const { configs } = usePlayoffConfigs();
+    const { configs, isLoading: configsLoading, error: configsError } = usePlayoffConfigs();
     const { brackets, incomingMap, isLoading: loadingBrackets } = usePlayoffBrackets(selectedSeasonId ?? null);
 
     const { matches } = useAllMatches();
@@ -148,8 +149,23 @@ export default function PlayoffManagementPage() {
 
                 {seasonIdValue && (
                     <div className="panel p-4 sm:p-6 mb-6 border-l-4 border-l-primary/30">
+                        {hasPlayoffStarted && (
+                            <p className="mb-3 text-sm text-muted-foreground">
+                                Playoff config: <span className="font-semibold text-foreground">{seasonConfig?.name ?? "None"}</span>. Reset the bracket to change it.
+                            </p>
+                        )}
+
                         {!hasPlayoffStarted && (
                             <div className="space-y-3">
+                                <PlayoffConfigPicker
+                                    seasonId={seasonIdValue}
+                                    selectedId={selectedSeason?.playoff_config_id ?? null}
+                                    configs={configs}
+                                    isLoading={configsLoading}
+                                    error={configsError}
+                                    disabled={isProcessing}
+                                    onSelect={() => setCustomSeedOrder(null)}
+                                />
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <Button
                                         onClick={handleGenerateBracket}
