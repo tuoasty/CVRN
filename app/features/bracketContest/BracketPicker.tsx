@@ -9,7 +9,16 @@ import {useAccount} from "@/app/components/account/AccountMenu";
 import {buildLoginHref} from "@/app/components/account/loginHref";
 import {Button} from "@/app/components/ui/button";
 import {BracketCanvas} from "@/app/features/playoffs/BracketCanvas";
-import {PlayoffBracketLoading} from "@/app/features/playoffs/PlayoffBracketLoading";
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/app/components/ui/alert-dialog";
 import {saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
 import {getBracketContestStatus, type BracketContestStatus} from "@/shared/bracketContest/status";
 import {
@@ -29,7 +38,7 @@ import {toast} from "@/app/utils/toast";
 import {errorCodeToUserMessage} from "@/app/lib/errorMessages";
 import {clientLogger} from "@/app/utils/clientLogger";
 import {MAX_TIMEOUT_MS} from "./formatContestTime";
-import {PickMatchCard, type PickRow} from "./PickMatchCard";
+import {PickMatchCard, PickMatchCardSkeleton, type PickRow} from "./PickMatchCard";
 
 type Props = {
     brackets: PlayoffBracket[];
@@ -38,6 +47,15 @@ type Props = {
 };
 
 const EMPTY: Picks = {};
+
+const NOT_SETTLED = () => false;
+
+type PendingClear = {bracketId: string; picks: Picks; dropped: string[]};
+
+function joinCodes(codes: string[]): string {
+    if (codes.length <= 1) return codes.join("");
+    return `${codes.slice(0, -1).join(", ")} and ${codes[codes.length - 1]}`;
+}
 
 function samePicks(a: Picks, b: Picks): boolean {
     const keys = Object.keys(a);
@@ -88,6 +106,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
     const base = useMemo(() => prunePicks(graph, savedPicks), [graph, savedPicks]);
     const [working, setWorking] = useState<Picks | null>(null);
     const [saving, setSaving] = useState(false);
+    const [pending, setPending] = useState<PendingClear | null>(null);
 
     const picks = working ?? base.picks;
     const dirty = !samePicks(picks, savedPicks);
@@ -111,6 +130,12 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         if (!editable) return;
         const result = applyClick(graph, picks, bracketId, teamId);
         if (result.kind === "applied") setWorking(result.picks);
+        if (result.kind === "confirm") setPending({bracketId, picks: result.picks, dropped: result.dropped});
+    };
+
+    const confirmPending = () => {
+        if (pending) setWorking(pending.picks);
+        setPending(null);
     };
 
     const save = async (publish: boolean) => {
@@ -137,15 +162,13 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         const row = (side: "home" | "away"): PickRow => {
             const teamId = resolved[side];
             const source = node[side];
-            const locked = !!pick && !!teamId && applyClick(graph, picks, bracket.id, teamId).kind === "confirm";
             return {
                 teamId,
                 team: teamId ? teamsById.get(teamId) : undefined,
                 seed: teamId ? seeds.get(teamId) ?? null : null,
                 source: sourceLabel(graph, source),
                 state: !resolvedBoth || !teamId ? "pending" : !pick ? "open" : pick === teamId ? "picked" : "out",
-                clickable: editable && resolvedBoth && !locked,
-                lockedHint: editable && locked ? "Change the later picks first" : undefined,
+                clickable: editable && resolvedBoth,
             };
         };
 
@@ -193,8 +216,12 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                     <Header />
                     <div className="min-h-10" />
                 </div>
-                <div className="page-bleed pb-6">
-                    <PlayoffBracketLoading />
+                <div className="page-bleed pb-6" aria-busy="true">
+                    <BracketCanvas
+                        brackets={brackets}
+                        renderMatch={(bracket) => <PickMatchCardSkeleton matchCode={graph.nodes.get(bracket.id)?.matchCode ?? ""} />}
+                        isSettled={NOT_SETTLED}
+                    />
                 </div>
             </>
         );
@@ -240,6 +267,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
             <div className="page-bleed pb-6">
                 <BracketCanvas brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />
             </div>
+            <ClearPicksDialog graph={graph} pending={pending} onCancel={() => setPending(null)} onConfirm={confirmPending} />
         </>
     );
 }
@@ -251,5 +279,38 @@ function Header() {
             <h1 className="text-2xl font-semibold tracking-tight text-foreground">Bracket contest</h1>
             <p className="mt-1 text-[13px] text-muted-foreground">{season.name} · {region.name}</p>
         </div>
+    );
+}
+
+type ClearPicksDialogProps = {
+    graph: PickGraph;
+    pending: PendingClear | null;
+    onCancel: () => void;
+    onConfirm: () => void;
+};
+
+function ClearPicksDialog({graph, pending, onCancel, onConfirm}: ClearPicksDialogProps) {
+    const count = pending?.dropped.length ?? 0;
+    const noun = count === 1 ? "pick" : "picks";
+    const code = pending ? graph.nodes.get(pending.bracketId)?.matchCode ?? "" : "";
+    const codes = joinCodes((pending?.dropped ?? []).map((id) => graph.nodes.get(id)?.matchCode ?? ""));
+
+    return (
+        <AlertDialog open={!!pending} onOpenChange={(open) => !open && onCancel()}>
+            <AlertDialogContent className="rounded-sm">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Clear {count} later {noun}?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Changing {code} means your {noun} in {codes} no longer {count === 1 ? "fits" : "fit"}. Your other picks stay.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel className="rounded-sm">Cancel</AlertDialogCancel>
+                    <AlertDialogAction className="rounded-sm" onClick={onConfirm}>
+                        Clear {count} {noun}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     );
 }

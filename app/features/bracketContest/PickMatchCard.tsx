@@ -5,6 +5,7 @@ import type {TeamWithRegion} from "@/server/domains/team";
 import {cn} from "@/lib/utils";
 import {DefaultTeamLogo} from "@/app/components/ui/DefaultTeamLogo";
 import {getLogoClassName} from "@/app/lib/logoClass";
+import {Skeleton} from "@/app/components/ui/skeleton";
 
 export type PickRowState = "pending" | "open" | "picked" | "out";
 
@@ -15,7 +16,6 @@ export type PickRow = {
     source: string;
     state: PickRowState;
     clickable: boolean;
-    lockedHint?: string;
 };
 
 type Props = {
@@ -87,13 +87,32 @@ export function PickMatchCard({matchCode, rows, note, onPick}: Props) {
                         );
                     }
                     return (
-                        <div key={i} className={cn(rowClass, divider)} title={row.lockedHint}>
+                        <div key={i} className={cn(rowClass, divider)}>
                             <RowBody row={row} />
                         </div>
                     );
                 })}
             </div>
             {note && <div className="mt-1.5 text-center text-xs text-muted-foreground">{note}</div>}
+        </div>
+    );
+}
+
+export function PickMatchCardSkeleton({matchCode}: {matchCode: string}) {
+    return (
+        <div>
+            <div className="mb-1.5 flex h-4 items-center text-xs leading-4">
+                <span className="font-mono font-semibold text-foreground">{matchCode}</span>
+            </div>
+            <div className="border border-border">
+                {[0, 1].map((i) => (
+                    <div key={i} className={cn(rowClass, i === 1 && "border-t border-border/60")}>
+                        <span />
+                        <Skeleton className="h-7 w-7" />
+                        <Skeleton className={cn("h-3.5", i === 0 ? "w-32" : "w-24")} />
+                    </div>
+                ))}
+            </div>
         </div>
     );
 }
