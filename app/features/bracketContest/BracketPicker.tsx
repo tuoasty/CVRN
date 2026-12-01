@@ -9,6 +9,7 @@ import {useAccount} from "@/app/components/account/AccountMenu";
 import {buildLoginHref} from "@/app/components/account/loginHref";
 import {Button} from "@/app/components/ui/button";
 import {BracketCanvas} from "@/app/features/playoffs/BracketCanvas";
+import {PlayoffBracketLoading} from "@/app/features/playoffs/PlayoffBracketLoading";
 import {saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
 import {getBracketContestStatus, type BracketContestStatus} from "@/shared/bracketContest/status";
 import {
@@ -74,7 +75,10 @@ export function BracketPicker({brackets, matches, teams}: Props) {
     const account = useAccount();
     const [status, refreshStatus] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
     const signedIn = !!account;
-    const {entry, isLoading} = useMyBracketContest(season.id, signedIn && status !== null && status !== "not_open");
+    const {entry, loaded, error: loadError, mutate: reloadEntry} = useMyBracketContest(
+        season.id,
+        signedIn && status !== null && status !== "not_open",
+    );
 
     const graph = useMemo(() => buildPickGraph(brackets, matches), [brackets, matches]);
     const seeds = useMemo(() => entrySeeds(graph), [graph]);
@@ -88,7 +92,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
     const picks = working ?? base.picks;
     const dirty = !samePicks(picks, savedPicks);
     const published = entry?.status === "published";
-    const editable = signedIn && status === "open" && !isLoading && !saving;
+    const editable = signedIn && status === "open" && loaded && !saving;
 
     const slots = useMemo(() => resolveSlots(graph, picks), [graph, picks]);
     const required = useMemo(() => requiredNodeIds(graph, picks), [graph, picks]);
@@ -168,6 +172,34 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         );
     }
 
+    if (signedIn && loadError && !loaded) {
+        return (
+            <div className="page-wide space-y-4 py-6">
+                <Header />
+                <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <p className="text-sm text-muted-foreground">Your bracket could not be loaded.</p>
+                    <Button variant="outline" onClick={() => void reloadEntry()}>
+                        Retry
+                    </Button>
+                </div>
+            </div>
+        );
+    }
+
+    if (status === null || account === undefined || (signedIn && !loaded)) {
+        return (
+            <>
+                <div className="page-wide space-y-4 py-6">
+                    <Header />
+                    <div className="min-h-10" />
+                </div>
+                <div className="page-bleed pb-6">
+                    <PlayoffBracketLoading />
+                </div>
+            </>
+        );
+    }
+
     return (
         <>
             <div className="page-wide space-y-4 py-6">
@@ -176,7 +208,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                     <p className="text-sm text-muted-foreground">
                         {status === "closed" && "The bracket contest is closed."}
                         {status === "open" && account === null && "Sign in with Discord to fill your bracket."}
-                        {status === "open" && signedIn && !isLoading && (
+                        {status === "open" && signedIn && (
                             <>
                                 <span className="font-mono tabular-nums text-foreground">{pickedCount}/{required.length}</span>
                                 {" picked"}
@@ -191,7 +223,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                             <Link href={loginHref}>Sign in</Link>
                         </Button>
                     )}
-                    {status === "open" && signedIn && !isLoading && (
+                    {status === "open" && signedIn && (
                         <div className="flex gap-3">
                             {!published && (
                                 <Button variant="outline" onClick={() => void save(false)} disabled={saving || !dirty}>

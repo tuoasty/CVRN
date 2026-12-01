@@ -30,7 +30,13 @@ export function useMyBracketContest(seasonId: string, enabled: boolean) {
     const {data, error, isLoading, mutate} = useSWR(enabled ? myBracketKey(seasonId) : null, fetchMyBracket, {
         revalidateOnFocus: false,
     });
-    return {entry: data ?? null, isLoading: enabled && isLoading, error: error?.message ?? null, mutate};
+    return {
+        entry: data ?? null,
+        loaded: data !== undefined,
+        isLoading: enabled && isLoading,
+        error: error?.message ?? null,
+        mutate,
+    };
 }
 
 export async function saveMyBracketContest(
