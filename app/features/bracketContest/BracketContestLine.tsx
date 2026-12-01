@@ -34,7 +34,17 @@ export function BracketContestLine({closesAt, bracketHref}: {closesAt: string; b
                     </Link>
                 </>
             )}
-            {status === "closed" && `Bracket contest closed ${formatContestTime(closeMs)}`}
+            {status === "closed" && (
+                <>
+                    {`Bracket contest closed ${formatContestTime(closeMs)} · `}
+                    <Link
+                        href={bracketHref}
+                        className="font-medium text-foreground underline underline-offset-4 transition-colors duration-150 hover:decoration-2"
+                    >
+                        View your bracket
+                    </Link>
+                </>
+            )}
         </p>
     );
 }

@@ -5,7 +5,7 @@ import type {PlayoffBracket} from "@/shared/types/db";
 import {Button} from "@/app/components/ui/button";
 import {cn} from "@/lib/utils";
 
-type RoundType =
+export type RoundType =
     | "play_in"
     | "round_of_32"
     | "round_of_16"
@@ -23,7 +23,7 @@ type RoundType =
     | "losers_semifinal"
     | "losers_final";
 
-type RoundData<T> = {
+export type RoundData<T> = {
     type: RoundType;
     label: string;
     brackets: T[];
@@ -68,6 +68,39 @@ export const LOWER_ROUND_ORDER: RoundType[] = [
     "losers_semifinal",
     "losers_final",
 ];
+
+export function groupBracketRounds<T extends PlayoffBracket>(brackets: readonly T[]) {
+    const thirdPlace = brackets.find((b) => b.round === "third_place");
+
+    const roundsMap = new Map<RoundType, T[]>();
+    brackets.forEach((bracket) => {
+        if (bracket.round === "third_place") return;
+        const round = bracket.round as RoundType;
+        if (!roundsMap.has(round)) {
+            roundsMap.set(round, []);
+        }
+        roundsMap.get(round)!.push(bracket);
+    });
+
+    const orderRounds = (order: RoundType[]): RoundData<T>[] =>
+        order.map((roundType) => {
+            const roundBrackets = roundsMap.get(roundType);
+            if (!roundBrackets || roundBrackets.length === 0) return null;
+            return {
+                type: roundType,
+                label: ROUND_LABELS[roundType],
+                brackets: [...roundBrackets].sort(
+                    (a, b) => (a.display_order ?? 999) - (b.display_order ?? 999)
+                ),
+            };
+        }).filter((r): r is RoundData<T> => r !== null);
+
+    return {
+        upperRounds: orderRounds(UPPER_ROUND_ORDER),
+        lowerRounds: orderRounds(LOWER_ROUND_ORDER),
+        thirdPlaceMatch: thirdPlace || null,
+    };
+}
 
 const STATUS_LINE_HEIGHT = 22;
 const FRAME_HEIGHT = 94;
@@ -189,38 +222,7 @@ type BracketCanvasProps<T extends PlayoffBracket> = {
 export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, isSettled}: BracketCanvasProps<T>) {
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const {upperRounds, lowerRounds, thirdPlaceMatch} = useMemo(() => {
-        const thirdPlace = brackets.find((b) => b.round === "third_place");
-
-        const roundsMap = new Map<RoundType, T[]>();
-        brackets.forEach((bracket) => {
-            if (bracket.round === "third_place") return;
-            const round = bracket.round as RoundType;
-            if (!roundsMap.has(round)) {
-                roundsMap.set(round, []);
-            }
-            roundsMap.get(round)!.push(bracket);
-        });
-
-        const orderRounds = (order: RoundType[]): RoundData<T>[] =>
-            order.map((roundType) => {
-                const roundBrackets = roundsMap.get(roundType);
-                if (!roundBrackets || roundBrackets.length === 0) return null;
-                return {
-                    type: roundType,
-                    label: ROUND_LABELS[roundType],
-                    brackets: [...roundBrackets].sort(
-                        (a, b) => (a.display_order ?? 999) - (b.display_order ?? 999)
-                    ),
-                };
-            }).filter((r): r is RoundData<T> => r !== null);
-
-        return {
-            upperRounds: orderRounds(UPPER_ROUND_ORDER),
-            lowerRounds: orderRounds(LOWER_ROUND_ORDER),
-            thirdPlaceMatch: thirdPlace || null,
-        };
-    }, [brackets]);
+    const {upperRounds, lowerRounds, thirdPlaceMatch} = useMemo(() => groupBracketRounds(brackets), [brackets]);
 
     const {matchPositions, connectorLines, thirdPlacePosition, lowerBandTop} = useMemo(() => {
         const upper = computeBandLayout(upperRounds, 0, isSettled);

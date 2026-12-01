@@ -41,6 +41,7 @@ import {errorCodeToUserMessage} from "@/app/lib/errorMessages";
 import {clientLogger} from "@/app/utils/clientLogger";
 import {MAX_TIMEOUT_MS} from "./formatContestTime";
 import {PickMatchCard, PickMatchCardSkeleton, type PickRow} from "./PickMatchCard";
+import {PickRounds} from "./PickRounds";
 
 type Props = {
     brackets: PlayoffBracket[];
@@ -211,6 +212,10 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         );
     };
 
+    const renderSkeleton = (bracket: PlayoffBracket) => (
+        <PickMatchCardSkeleton matchCode={graph.nodes.get(bracket.id)?.matchCode ?? ""} />
+    );
+
     const loginHref = typeof window === "undefined" ? "/auth/login" : buildLoginHref(window.location.pathname, window.location.search);
 
     if (status === "not_open") {
@@ -243,12 +248,11 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                     <Header />
                     <div className="min-h-10" />
                 </div>
-                <div className="page-bleed pb-6" aria-busy="true">
-                    <BracketCanvas
-                        brackets={brackets}
-                        renderMatch={(bracket) => <PickMatchCardSkeleton matchCode={graph.nodes.get(bracket.id)?.matchCode ?? ""} />}
-                        isSettled={NOT_SETTLED}
-                    />
+                <div className="page-bleed hidden pb-6 md:block" aria-busy="true">
+                    <BracketCanvas brackets={brackets} renderMatch={renderSkeleton} isSettled={NOT_SETTLED} />
+                </div>
+                <div className="page-wide pb-6 md:hidden" aria-busy="true">
+                    <PickRounds brackets={brackets} renderMatch={renderSkeleton} isSettled={NOT_SETTLED} showProgress={false} />
                 </div>
             </>
         );
@@ -292,8 +296,11 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                     )}
                 </div>
             </div>
-            <div className="page-bleed pb-6">
+            <div className="page-bleed hidden pb-6 md:block">
                 <BracketCanvas brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />
+            </div>
+            <div className="page-wide pb-6 md:hidden">
+                <PickRounds brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />
             </div>
             <ClearPicksDialog graph={graph} pending={pending} onCancel={() => setPending(null)} onConfirm={confirmPending} />
             <LeaveDialog
