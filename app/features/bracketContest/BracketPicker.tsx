@@ -1,0 +1,223 @@
+"use client";
+
+import {useCallback, useEffect, useMemo, useState} from "react";
+import Link from "next/link";
+import type {Match, PlayoffBracket} from "@/shared/types/db";
+import type {TeamWithRegion} from "@/server/domains/team";
+import {useSeasonContext} from "@/app/(public)/[region]/[season]/context";
+import {useAccount} from "@/app/components/account/AccountMenu";
+import {buildLoginHref} from "@/app/components/account/loginHref";
+import {Button} from "@/app/components/ui/button";
+import {BracketCanvas} from "@/app/features/playoffs/BracketCanvas";
+import {saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
+import {getBracketContestStatus, type BracketContestStatus} from "@/shared/bracketContest/status";
+import {
+    applyClick,
+    buildPickGraph,
+    entrySeeds,
+    isResetNeeded,
+    type PickGraph,
+    type Picks,
+    prunePicks,
+    requiredNodeIds,
+    resolveSlots,
+    type SlotSource,
+    validatePicks,
+} from "@/shared/bracketContest/pickGraph";
+import {toast} from "@/app/utils/toast";
+import {errorCodeToUserMessage} from "@/app/lib/errorMessages";
+import {clientLogger} from "@/app/utils/clientLogger";
+import {MAX_TIMEOUT_MS} from "./formatContestTime";
+import {PickMatchCard, type PickRow} from "./PickMatchCard";
+
+type Props = {
+    brackets: PlayoffBracket[];
+    matches: Match[];
+    teams: TeamWithRegion[];
+};
+
+const EMPTY: Picks = {};
+
+function samePicks(a: Picks, b: Picks): boolean {
+    const keys = Object.keys(a);
+    return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
+
+function sourceLabel(graph: PickGraph, source: SlotSource): string {
+    if (source.kind === "entry") return "TBD";
+    const code = graph.nodes.get(source.from)?.matchCode ?? "";
+    return `${source.result === "winner" ? "Winner" : "Loser"} of ${code}`;
+}
+
+function useContestStatus(playoffStarted: boolean, closesAt: string | null): [BracketContestStatus | null, () => void] {
+    const [now, setNow] = useState<number | null>(null);
+
+    useEffect(() => {
+        const first = setTimeout(() => setNow(Date.now()), 0);
+        const ms = closesAt ? Date.parse(closesAt) - Date.now() : 0;
+        const flip = ms > 0 && ms <= MAX_TIMEOUT_MS ? setTimeout(() => setNow(Date.now()), ms + 50) : undefined;
+        return () => {
+            clearTimeout(first);
+            if (flip) clearTimeout(flip);
+        };
+    }, [closesAt]);
+
+    const refresh = useCallback(() => setNow(Date.now()), []);
+    const status = now === null
+        ? null
+        : getBracketContestStatus({playoff_started: playoffStarted, bracket_contest_closes_at: closesAt}, now);
+    return [status, refresh];
+}
+
+export function BracketPicker({brackets, matches, teams}: Props) {
+    const {season} = useSeasonContext();
+    const account = useAccount();
+    const [status, refreshStatus] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
+    const signedIn = !!account;
+    const {entry, isLoading} = useMyBracketContest(season.id, signedIn && status !== null && status !== "not_open");
+
+    const graph = useMemo(() => buildPickGraph(brackets, matches), [brackets, matches]);
+    const seeds = useMemo(() => entrySeeds(graph), [graph]);
+    const teamsById = useMemo(() => new Map(teams.map((t) => [t.id, t])), [teams]);
+
+    const savedPicks = entry?.picks ?? EMPTY;
+    const base = useMemo(() => prunePicks(graph, savedPicks), [graph, savedPicks]);
+    const [working, setWorking] = useState<Picks | null>(null);
+    const [saving, setSaving] = useState(false);
+
+    const picks = working ?? base.picks;
+    const dirty = !samePicks(picks, savedPicks);
+    const published = entry?.status === "published";
+    const editable = signedIn && status === "open" && !isLoading && !saving;
+
+    const slots = useMemo(() => resolveSlots(graph, picks), [graph, picks]);
+    const required = useMemo(() => requiredNodeIds(graph, picks), [graph, picks]);
+    const pickedCount = required.filter((id) => id in picks).length;
+    const complete = useMemo(() => validatePicks(graph, picks, {complete: true}).length === 0, [graph, picks]);
+
+    const visibleBrackets = useMemo(() => {
+        const gf = brackets.find((b) => b.round === "grand_final");
+        const hideReset = gf && gf.id in picks && !isResetNeeded(graph, picks);
+        return hideReset ? brackets.filter((b) => b.round !== "bracket_reset") : brackets;
+    }, [brackets, graph, picks]);
+
+    const isSettled = useCallback((bracket: PlayoffBracket) => bracket.id in picks, [picks]);
+
+    const handlePick = (bracketId: string, teamId: string) => {
+        if (!editable) return;
+        const result = applyClick(graph, picks, bracketId, teamId);
+        if (result.kind === "applied") setWorking(result.picks);
+    };
+
+    const save = async (publish: boolean) => {
+        setSaving(true);
+        const result = await saveMyBracketContest(season.id, picks, publish);
+        setSaving(false);
+        if (!result.ok) {
+            clientLogger.error("BracketPicker", "Save bracket failed", {seasonId: season.id, error: result.error});
+            if (result.error.code === "BRACKET_CONTEST_CLOSED") refreshStatus();
+            toast.error(errorCodeToUserMessage(result.error.code), result.error.message);
+            return;
+        }
+        setWorking(null);
+        toast.success(publish ? (published ? "Bracket republished" : "Bracket published") : "Draft saved");
+    };
+
+    const renderMatch = (bracket: PlayoffBracket) => {
+        const node = graph.nodes.get(bracket.id);
+        if (!node) return null;
+        const resolved = slots.get(bracket.id) ?? {home: null, away: null};
+        const pick = picks[bracket.id];
+        const resolvedBoth = !!resolved.home && !!resolved.away;
+
+        const row = (side: "home" | "away"): PickRow => {
+            const teamId = resolved[side];
+            const source = node[side];
+            const locked = !!pick && !!teamId && applyClick(graph, picks, bracket.id, teamId).kind === "confirm";
+            return {
+                teamId,
+                team: teamId ? teamsById.get(teamId) : undefined,
+                seed: teamId ? seeds.get(teamId) ?? null : null,
+                source: sourceLabel(graph, source),
+                state: !resolvedBoth || !teamId ? "pending" : !pick ? "open" : pick === teamId ? "picked" : "out",
+                clickable: editable && resolvedBoth && !locked,
+                lockedHint: editable && locked ? "Change the later picks first" : undefined,
+            };
+        };
+
+        const note = bracket.round === "bracket_reset" && !isResetNeeded(graph, picks) ? "if necessary" : undefined;
+
+        return (
+            <PickMatchCard
+                matchCode={node.matchCode}
+                rows={[row("home"), row("away")]}
+                note={note}
+                onPick={(teamId) => handlePick(bracket.id, teamId)}
+            />
+        );
+    };
+
+    const loginHref = typeof window === "undefined" ? "/auth/login" : buildLoginHref(window.location.pathname, window.location.search);
+
+    if (status === "not_open") {
+        return (
+            <div className="page-wide py-6">
+                <Header />
+                <p className="mt-6 text-sm text-muted-foreground">The bracket contest is not open.</p>
+            </div>
+        );
+    }
+
+    return (
+        <>
+            <div className="page-wide space-y-4 py-6">
+                <Header />
+                <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <p className="text-sm text-muted-foreground">
+                        {status === "closed" && "The bracket contest is closed."}
+                        {status === "open" && account === null && "Sign in with Discord to fill your bracket."}
+                        {status === "open" && signedIn && !isLoading && (
+                            <>
+                                <span className="font-mono tabular-nums text-foreground">{pickedCount}/{required.length}</span>
+                                {" picked"}
+                                {entry && ` · ${published ? "Published" : "Draft saved"}`}
+                                {dirty && " · Unsaved changes"}
+                                {base.dropped.length > 0 && !working && ` · ${base.dropped.length} saved ${base.dropped.length === 1 ? "pick no longer fits" : "picks no longer fit"} the bracket`}
+                            </>
+                        )}
+                    </p>
+                    {status === "open" && account === null && (
+                        <Button asChild>
+                            <Link href={loginHref}>Sign in</Link>
+                        </Button>
+                    )}
+                    {status === "open" && signedIn && !isLoading && (
+                        <div className="flex gap-3">
+                            {!published && (
+                                <Button variant="outline" onClick={() => void save(false)} disabled={saving || !dirty}>
+                                    Save draft
+                                </Button>
+                            )}
+                            <Button onClick={() => void save(true)} disabled={saving || !complete || (published && !dirty)}>
+                                {published ? "Republish" : "Publish"}
+                            </Button>
+                        </div>
+                    )}
+                </div>
+            </div>
+            <div className="page-bleed pb-6">
+                <BracketCanvas brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />
+            </div>
+        </>
+    );
+}
+
+function Header() {
+    const {season, region} = useSeasonContext();
+    return (
+        <div>
+            <h1 className="text-2xl font-semibold tracking-tight text-foreground">Bracket contest</h1>
+            <p className="mt-1 text-[13px] text-muted-foreground">{season.name} · {region.name}</p>
+        </div>
+    );
+}

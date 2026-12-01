@@ -52,6 +52,12 @@ export type PlayoffConfig =
 export type PlayoffBracket =
     Database["public"]["Tables"]["playoff_brackets"]["Row"];
 
+export type BracketContest =
+    Database["public"]["Tables"]["bracket_contests"]["Row"];
+
+export type BracketContestPick =
+    Database["public"]["Tables"]["bracket_contest_picks"]["Row"];
+
 export type SheetConfig =
     Database["public"]["Tables"]["sheet_configs"]["Row"];
 

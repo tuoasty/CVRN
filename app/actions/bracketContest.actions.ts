@@ -1,10 +1,19 @@
 "use server"
 
 import {Err, Result} from "@/shared/types/result";
-import type {Season} from "@/shared/types/db";
+import type {DBClient, Season} from "@/shared/types/db";
 import {createServerSupabase} from "@/server/supabase/server";
-import {requireGroups} from "@/server/domains/auth";
-import {setBracketContestClose, SetBracketContestCloseSchema} from "@/server/domains/bracketContest";
+import {getSupabaseAdmin} from "@/server/supabase/admin";
+import {requireGroups, requireUser} from "@/server/domains/auth";
+import {
+    getMyBracketContest,
+    GetMyBracketContestSchema,
+    type MyBracketContest,
+    saveBracketContest,
+    SaveBracketContestSchema,
+    setBracketContestClose,
+    SetBracketContestCloseSchema,
+} from "@/server/domains/bracketContest";
 import {revalidatePublicData} from "@/server/cache/revalidate";
 import {CACHE_TAGS} from "@/server/cache/tags";
 
@@ -19,4 +28,26 @@ export async function setBracketContestCloseAction(input: unknown): Promise<Resu
     const result = await setBracketContestClose(supabase, parsed.data);
     if (result.ok) revalidatePublicData([CACHE_TAGS.seasons]);
     return result;
+}
+
+export async function getMyBracketContestAction(input: unknown): Promise<Result<MyBracketContest | null>> {
+    const parsed = GetMyBracketContestSchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    const supabase = await createServerSupabase();
+    const guard = await requireUser(supabase);
+    if (!guard.ok) return guard;
+
+    return getMyBracketContest(supabase, guard.value.userId, parsed.data);
+}
+
+export async function saveBracketContestAction(input: unknown): Promise<Result<MyBracketContest>> {
+    const parsed = SaveBracketContestSchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    const supabase = await createServerSupabase();
+    const guard = await requireUser(supabase);
+    if (!guard.ok) return guard;
+
+    return saveBracketContest(supabase, getSupabaseAdmin() as unknown as DBClient, guard.value.userId, parsed.data);
 }

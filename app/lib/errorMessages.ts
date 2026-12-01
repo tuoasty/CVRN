@@ -14,6 +14,7 @@ const messages: Record<ErrorCode, string> = {
     MEDIA_ROUND_SLOT_TAKEN: "This round already has a POTW or TOTW. Edit it instead.",
     UPDATE_LOG_VERSION_TAKEN: "That version already has an update log. Choose another.",
     UPDATE_LOG_IMAGE_NAME_TAKEN: "Another image in this log already uses that name.",
+    BRACKET_CONTEST_CLOSED: "The bracket contest is closed.",
 };
 
 export function errorCodeToUserMessage(code: ErrorCode | string): string {
