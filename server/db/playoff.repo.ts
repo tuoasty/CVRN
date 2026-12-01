@@ -319,6 +319,12 @@ export async function findMatchesWithDetailsBySeason(
     return Ok((data ?? []) as unknown as PlayoffBracketWithMatch[]);
 }
 
+export async function rpcResetPlayoffBrackets(supabase: DBClient, seasonId: string): Promise<Result<number>> {
+    const {data, error} = await supabase.rpc("reset_playoff_brackets", {p_season_id: seasonId});
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok(data ?? 0);
+}
+
 export async function deletePlayoffMatchesBySeasonId(
     supabase: DBClient,
     seasonId: string

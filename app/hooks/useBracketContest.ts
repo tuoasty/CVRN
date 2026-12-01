@@ -1,12 +1,13 @@
 import useSWR, {mutate as globalMutate} from 'swr';
 import {
+    getBracketContestCountsAction,
     getMyBracketContestAction,
     saveBracketContestAction,
     setBracketContestCloseAction,
 } from '@/app/actions/bracketContest.actions';
 import {Ok, Result} from '@/shared/types/result';
 import {SerializableError} from '@/server/utils/serializeableError';
-import type {MyBracketContest} from '@/server/domains/bracketContest';
+import type {BracketContestCounts, MyBracketContest} from '@/server/domains/bracketContest';
 import type {Picks} from '@/shared/bracketContest/pickGraph';
 
 export async function saveBracketContestClose(seasonId: string, closesAt: string | null): Promise<Result<true, SerializableError>> {
@@ -52,4 +53,19 @@ export async function saveMyBracketContest(
     if (!result.ok) return result;
     await globalMutate(myBracketKey(seasonId), result.value, {revalidate: false});
     return result;
+}
+
+async function fetchContestCounts([, seasonId]: readonly [string, string]): Promise<BracketContestCounts> {
+    const result = await getBracketContestCountsAction({seasonId});
+    if (!result.ok) throw new Error(result.error.message);
+    return result.value;
+}
+
+export function useBracketContestCounts(seasonId: string | null, enabled: boolean) {
+    const {data, error} = useSWR(
+        enabled && seasonId ? (['bracket-contest-counts', seasonId] as const) : null,
+        fetchContestCounts,
+        {revalidateOnFocus: false, revalidateOnMount: true, dedupingInterval: 0},
+    );
+    return {counts: data ?? null, error: error?.message ?? null};
 }

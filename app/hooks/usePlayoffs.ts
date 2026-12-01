@@ -87,11 +87,14 @@ export async function generateBracket(input: GeneratePlayoffBracketInput): Promi
     return Ok(true);
 }
 
-export async function resetBrackets(seasonId: string): Promise<Result<true, SerializableError>> {
+export async function resetBrackets(seasonId: string): Promise<Result<number, SerializableError>> {
     const result = await resetPlayoffBracketsAction(seasonId);
     if (!result.ok) return result;
-    await globalMutate(['brackets', seasonId]);
-    return Ok(true);
+    await Promise.all([
+        globalMutate(['brackets', seasonId]),
+        globalMutate(['bracket-contest-counts', seasonId], undefined, {revalidate: false}),
+    ]);
+    return Ok(result.value.entriesDeleted);
 }
 
 export async function readvancePlayoffMatch(matchId: string, seasonId: string): Promise<Result<true, SerializableError>> {

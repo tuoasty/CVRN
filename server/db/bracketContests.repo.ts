@@ -50,11 +50,15 @@ export async function rpcSaveBracketContest(admin: DBClient, row: SaveBracketCon
     return Ok(data);
 }
 
-export async function deleteBracketContestsBySeasonId(supabase: DBClient, seasonId: string): Promise<Result<true>> {
-    const {error} = await supabase
+export async function countBracketContestsBySeasonId(
+    supabase: DBClient,
+    seasonId: string,
+): Promise<Result<{published: number; drafts: number}>> {
+    const {data, error} = await supabase
         .from("bracket_contests")
-        .delete()
+        .select("status")
         .eq("season_id", seasonId);
     if (error) return Err(serializeError(error, "DB_ERROR"));
-    return Ok(true);
+    const published = (data ?? []).filter((row) => row.status === "published").length;
+    return Ok({published, drafts: (data ?? []).length - published});
 }
