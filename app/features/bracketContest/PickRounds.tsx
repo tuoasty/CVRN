@@ -4,11 +4,30 @@ import {useMemo, useRef, useState, type ReactNode} from "react";
 import {ChevronLeft, ChevronRight} from "lucide-react";
 import type {PlayoffBracket} from "@/shared/types/db";
 import {InlineSwitch} from "@/app/components/filters/InlineSwitch";
-import {groupBracketRounds, ROUND_LABELS} from "@/app/features/playoffs/BracketCanvas";
+import {groupBracketRounds, type RoundType} from "@/app/features/playoffs/BracketCanvas";
 
 type Side = "upper" | "lower";
 
 const STICKY_OFFSET = 61;
+
+const SHORT_LABELS: Record<RoundType, string> = {
+    play_in: "Play-In",
+    round_of_32: "Round of 32",
+    round_of_16: "Round of 16",
+    quarterfinal: "Quarterfinals",
+    semifinal: "Semifinals",
+    winners_final: "Winners Final",
+    final: "Final",
+    grand_final: "Grand Final",
+    bracket_reset: "Bracket Reset",
+    third_place: "3rd Place",
+    losers_round_1: "LB Round 1",
+    losers_round_2: "LB Round 2",
+    losers_round_3: "LB Round 3",
+    losers_quarterfinal: "LB Quarters",
+    losers_semifinal: "LB Semis",
+    losers_final: "LB Final",
+};
 
 type Step<T> = {key: string; label: string; brackets: T[]};
 
@@ -22,9 +41,9 @@ type Props<T extends PlayoffBracket> = {
 export function PickRounds<T extends PlayoffBracket>({brackets, renderMatch, isSettled, showProgress = true}: Props<T>) {
     const steps = useMemo(() => {
         const {upperRounds, lowerRounds, thirdPlaceMatch} = groupBracketRounds(brackets);
-        const upper: Step<T>[] = upperRounds.map((r) => ({key: r.type, label: r.label, brackets: r.brackets}));
-        if (thirdPlaceMatch) upper.push({key: "third_place", label: ROUND_LABELS.third_place, brackets: [thirdPlaceMatch]});
-        const lower: Step<T>[] = lowerRounds.map((r) => ({key: r.type, label: r.label, brackets: r.brackets}));
+        const upper: Step<T>[] = upperRounds.map((r) => ({key: r.type, label: SHORT_LABELS[r.type], brackets: r.brackets}));
+        if (thirdPlaceMatch) upper.push({key: "third_place", label: SHORT_LABELS.third_place, brackets: [thirdPlaceMatch]});
+        const lower: Step<T>[] = lowerRounds.map((r) => ({key: r.type, label: SHORT_LABELS[r.type], brackets: r.brackets}));
         return {upper, lower};
     }, [brackets]);
 
@@ -62,7 +81,7 @@ export function PickRounds<T extends PlayoffBracket>({brackets, renderMatch, isS
 
     return (
         <div ref={rootRef}>
-            <div className="sticky top-[61px] z-30 -mx-2 flex min-h-[57px] flex-wrap items-center justify-between gap-x-4 border-b border-border bg-background px-2 py-1.5">
+            <div className="sticky top-[61px] z-30 -mx-2 flex min-h-[57px] items-center justify-between gap-x-2 border-b border-border bg-background px-2 py-1.5">
                 {hasLower ? (
                     <InlineSwitch
                         label="Bracket side"
@@ -87,7 +106,7 @@ export function PickRounds<T extends PlayoffBracket>({brackets, renderMatch, isS
                     >
                         <ChevronLeft className="h-4 w-4" />
                     </button>
-                    <span className="min-w-[96px] whitespace-nowrap text-center text-sm font-semibold" aria-live="polite">
+                    <span className="min-w-[88px] whitespace-nowrap text-center text-sm font-semibold" aria-live="polite">
                         {step.label}
                     </span>
                     <button
