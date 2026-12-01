@@ -10,7 +10,7 @@ import { Label } from '@/app/components/ui/label'
 import { Badge } from '@/app/components/ui/badge'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/app/components/ui/tooltip'
 import ConfirmDialog from '@/app/features/spec/catalog/ConfirmDialog'
-import { useLeaveGuard } from '@/app/features/spec/catalog/useLeaveGuard'
+import { useLeaveGuard } from '@/app/hooks/useLeaveGuard'
 import {
     createUpdateLogAction,
     updateUpdateLogAction,

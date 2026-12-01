@@ -18,7 +18,7 @@ import {clientLogger} from "@/app/utils/clientLogger";
 import ChampionGfxBlock from "@/app/features/seasons/ChampionGfxBlock";
 import { useHasGroup } from "@/app/admin/AdminRoleProvider";
 import ConfirmDialog from "@/app/features/spec/catalog/ConfirmDialog";
-import {useLeaveGuard} from "@/app/features/spec/catalog/useLeaveGuard";
+import {useLeaveGuard} from "@/app/hooks/useLeaveGuard";
 import {ResultsCommandBar} from "@/app/features/seasons/results/ResultsCommandBar";
 import {PlacementsSection} from "@/app/features/seasons/results/PlacementsSection";
 import {SpecWinnersSection, mergeSpecWinner} from "@/app/features/seasons/results/SpecWinnersSection";

@@ -2,6 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from "react";
 import Link from "next/link";
+import {useRouter} from "next/navigation";
 import type {Match, PlayoffBracket} from "@/shared/types/db";
 import type {TeamWithRegion} from "@/server/domains/team";
 import {useSeasonContext} from "@/app/(public)/[region]/[season]/context";
@@ -20,6 +21,7 @@ import {
     AlertDialogTitle,
 } from "@/app/components/ui/alert-dialog";
 import {saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
+import {useLeaveGuard} from "@/app/hooks/useLeaveGuard";
 import {getBracketContestStatus, type BracketContestStatus} from "@/shared/bracketContest/status";
 import {
     applyClick,
@@ -90,6 +92,7 @@ function useContestStatus(playoffStarted: boolean, closesAt: string | null): [Br
 
 export function BracketPicker({brackets, matches, teams}: Props) {
     const {season} = useSeasonContext();
+    const router = useRouter();
     const account = useAccount();
     const [status, refreshStatus] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
     const signedIn = !!account;
@@ -107,9 +110,11 @@ export function BracketPicker({brackets, matches, teams}: Props) {
     const [working, setWorking] = useState<Picks | null>(null);
     const [saving, setSaving] = useState(false);
     const [pending, setPending] = useState<PendingClear | null>(null);
+    const [leaveHref, setLeaveHref] = useState<string | null>(null);
 
-    const picks = working ?? base.picks;
+    const picks = status === "closed" ? base.picks : working ?? base.picks;
     const dirty = !samePicks(picks, savedPicks);
+    const changed = status === "open" && working !== null && dirty;
     const published = entry?.status === "published";
     const editable = signedIn && status === "open" && loaded && !saving;
 
@@ -138,7 +143,10 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         setPending(null);
     };
 
-    const save = async (publish: boolean) => {
+    const blockLeave = useCallback((href: string) => setLeaveHref(href), []);
+    useLeaveGuard(changed, blockLeave);
+
+    const save = async (publish: boolean): Promise<boolean> => {
         setSaving(true);
         const result = await saveMyBracketContest(season.id, picks, publish);
         setSaving(false);
@@ -146,10 +154,29 @@ export function BracketPicker({brackets, matches, teams}: Props) {
             clientLogger.error("BracketPicker", "Save bracket failed", {seasonId: season.id, error: result.error});
             if (result.error.code === "BRACKET_CONTEST_CLOSED") refreshStatus();
             toast.error(errorCodeToUserMessage(result.error.code), result.error.message);
-            return;
+            return false;
         }
         setWorking(null);
         toast.success(publish ? (published ? "Bracket republished" : "Bracket published") : "Draft saved");
+        return true;
+    };
+
+    const leave = (href: string) => {
+        setLeaveHref(null);
+        router.push(href);
+    };
+
+    const saveAndLeave = async () => {
+        if (!leaveHref) return;
+        const href = leaveHref;
+        if (await save(published)) leave(href);
+        else setLeaveHref(null);
+    };
+
+    const discardAndLeave = () => {
+        if (!leaveHref) return;
+        setWorking(null);
+        leave(leaveHref);
     };
 
     const renderMatch = (bracket: PlayoffBracket) => {
@@ -234,6 +261,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-muted-foreground">
                         {status === "closed" && "The bracket contest is closed."}
+                        {status === "closed" && signedIn && (published ? " Your published bracket is locked." : " Not entered.")}
                         {status === "open" && account === null && "Sign in with Discord to fill your bracket."}
                         {status === "open" && signedIn && (
                             <>
@@ -268,6 +296,15 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                 <BracketCanvas brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />
             </div>
             <ClearPicksDialog graph={graph} pending={pending} onCancel={() => setPending(null)} onConfirm={confirmPending} />
+            <LeaveDialog
+                open={!!leaveHref}
+                published={published}
+                complete={complete}
+                saving={saving}
+                onKeepEditing={() => setLeaveHref(null)}
+                onDiscard={discardAndLeave}
+                onSave={() => void saveAndLeave()}
+            />
         </>
     );
 }
@@ -309,6 +346,47 @@ function ClearPicksDialog({graph, pending, onCancel, onConfirm}: ClearPicksDialo
                     <AlertDialogAction className="rounded-sm" onClick={onConfirm}>
                         Clear {count} {noun}
                     </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+}
+
+type LeaveDialogProps = {
+    open: boolean;
+    published: boolean;
+    complete: boolean;
+    saving: boolean;
+    onKeepEditing: () => void;
+    onDiscard: () => void;
+    onSave: () => void;
+};
+
+function LeaveDialog({open, published, complete, saving, onKeepEditing, onDiscard, onSave}: LeaveDialogProps) {
+    const canSave = !published || complete;
+    return (
+        <AlertDialog open={open} onOpenChange={(next) => !next && !saving && onKeepEditing()}>
+            <AlertDialogContent className="rounded-sm">
+                <AlertDialogHeader>
+                    <AlertDialogTitle>Leave with unsaved picks?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                        {published
+                            ? complete
+                                ? "Your published bracket still has the old picks. Republish to keep these changes."
+                                : "Your published bracket still has the old picks. Pick every match to republish, or discard these changes."
+                            : "Your changes are not in your saved draft yet."}
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                    <AlertDialogCancel className="rounded-sm" disabled={saving}>Keep editing</AlertDialogCancel>
+                    <Button variant="outline" className="rounded-sm" onClick={onDiscard} disabled={saving}>
+                        Discard and leave
+                    </Button>
+                    {canSave && (
+                        <Button className="rounded-sm" onClick={onSave} disabled={saving}>
+                            {saving ? "Saving..." : published ? "Republish and leave" : "Save draft and leave"}
+                        </Button>
+                    )}
                 </AlertDialogFooter>
             </AlertDialogContent>
         </AlertDialog>

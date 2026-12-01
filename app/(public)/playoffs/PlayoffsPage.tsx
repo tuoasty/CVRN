@@ -61,7 +61,10 @@ export default function PlayoffsPage({ brackets, matches, teams }: Props) {
                         {isCompleted && !championName && " · Completed"}
                     </p>
                     {hasPlayoffs && season.bracket_contest_closes_at && (
-                        <BracketContestLine closesAt={season.bracket_contest_closes_at} />
+                        <BracketContestLine
+                            closesAt={season.bracket_contest_closes_at}
+                            bracketHref={`/${region.code.toLowerCase()}/${season.slug}/bracket`}
+                        />
                     )}
                 </div>
 

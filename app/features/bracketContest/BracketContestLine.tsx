@@ -1,10 +1,11 @@
 "use client";
 
 import {useEffect, useState} from "react";
+import Link from "next/link";
 import {getBracketContestStatus} from "@/shared/bracketContest/status";
 import {formatContestTime, MAX_TIMEOUT_MS} from "./formatContestTime";
 
-export function BracketContestLine({closesAt}: {closesAt: string}) {
+export function BracketContestLine({closesAt, bracketHref}: {closesAt: string; bracketHref: string}) {
     const [now, setNow] = useState<number | null>(null);
 
     useEffect(() => {
@@ -22,7 +23,17 @@ export function BracketContestLine({closesAt}: {closesAt: string}) {
 
     return (
         <p className="mt-2 min-h-5 text-sm text-muted-foreground">
-            {status === "open" && `Bracket contest closes ${formatContestTime(closeMs)}`}
+            {status === "open" && (
+                <>
+                    {`Bracket contest closes ${formatContestTime(closeMs)} · `}
+                    <Link
+                        href={bracketHref}
+                        className="font-medium text-foreground underline underline-offset-4 transition-colors duration-150 hover:decoration-2"
+                    >
+                        Fill your bracket
+                    </Link>
+                </>
+            )}
             {status === "closed" && `Bracket contest closed ${formatContestTime(closeMs)}`}
         </p>
     );
