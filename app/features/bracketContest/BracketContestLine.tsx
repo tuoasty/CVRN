@@ -38,7 +38,7 @@ export function BracketContestLine({closesAt, bracketHref}: {closesAt: string; b
                 <>
                     {`Bracket contest closed ${formatContestTime(closeMs)} · `}
                     <Link
-                        href={bracketHref}
+                        href={`${bracketHref}/leaderboard`}
                         className="font-medium text-foreground underline underline-offset-4 transition-colors duration-150 hover:decoration-2"
                     >
                         View the leaderboard

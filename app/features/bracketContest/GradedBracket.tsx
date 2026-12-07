@@ -14,6 +14,7 @@ import {useBracketContestEntry} from "@/app/hooks/useBracketContest";
 import {buildPickGraph, entrySeeds, prunePicks, resolveSlots} from "@/shared/bracketContest/pickGraph";
 import {buildActualState, buildScoringModel, scoreEntry} from "@/shared/bracketContest/scoring";
 import {GRADED_FOOTER_HEIGHT, GradedMatchCard} from "./GradedMatchCard";
+import {LeaderboardButton} from "./LeaderboardButton";
 import {PickMatchCardSkeleton, sourceLabel, type PickRow} from "./PickMatchCard";
 import {PickRounds} from "./PickRounds";
 import {ProfileAvatar} from "./ProfileAvatar";
@@ -27,14 +28,26 @@ type Props = {
 
 const NOT_SETTLED = () => false;
 
-export function GradedBracket({entryId, brackets, matches, teams}: Props) {
+function OwnActions() {
+    return (
+        <div className="flex justify-end">
+            <LeaderboardButton />
+        </div>
+    );
+}
+
+export function OwnGradedSkeleton({brackets, matches}: {brackets: PlayoffBracket[]; matches: Match[]}) {
+    return <GradedSkeleton back={<OwnActions />} brackets={brackets} matches={matches} />;
+}
+
+export function GradedBracket({entryId, brackets, matches, teams, own = false}: Props & {own?: boolean}) {
     const {season, region} = useSeasonContext();
     const {entry, isLoading, notClosed, notPublic, error, retry} = useBracketContestEntry(season.id, entryId);
-    const boardHref = `/${region.code.toLowerCase()}/${season.slug}/bracket`;
+    const contestHref = `/${region.code.toLowerCase()}/${season.slug}/bracket`;
 
-    const back = (
+    const back = own ? <OwnActions /> : (
         <Link
-            href={boardHref}
+            href={notClosed ? contestHref : `${contestHref}/leaderboard`}
             className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:min-h-6"
         >
             <ChevronLeft aria-hidden className="size-3" />
@@ -131,7 +144,6 @@ function GradedTree({back, entry, brackets, matches, teams}: TreeProps) {
 
     const decided = score.correct + score.incorrect;
     const percent = decided === 0 ? "–" : `${Math.round((score.correct / decided) * 100)}%`;
-    const top = Math.max(1, Math.ceil((row.ahead / entries) * 100));
 
     return (
         <>
@@ -146,7 +158,7 @@ function GradedTree({back, entry, brackets, matches, teams}: TreeProps) {
                         </div>
                     </div>
                     <dl className="grid w-full grid-cols-3 gap-4 sm:w-auto sm:gap-x-12">
-                        <Stat label="Points" value={String(row.points)} detail={`Rank ${row.rank} of ${entries} · Top ${top}%`} />
+                        <Stat label="Points" value={String(row.points)} detail={`Rank ${row.rank} of ${entries}`} />
                         <Stat label="Correct" value={percent} detail={`${score.correct} of ${decided} decided`} />
                         <Stat label="Still possible" value={String(score.correct + score.pending)} detail={`of ${score.total} matches`} />
                     </dl>

@@ -452,11 +452,11 @@ export function scoreEntry(model: ScoringModel, graph: PickGraph, actual: Actual
 export function rankEntries<T extends {points: number}>(
     entries: readonly T[],
     nameOf: (entry: T) => string,
-): (T & {rank: number; ahead: number})[] {
+): (T & {rank: number})[] {
     const sorted = [...entries].sort((a, b) => b.points - a.points || nameOf(a).localeCompare(nameOf(b)));
     let rank = 0;
     return sorted.map((entry, i) => {
         if (i === 0 || sorted[i - 1].points !== entry.points) rank = i + 1;
-        return {...entry, rank, ahead: rank - 1};
+        return {...entry, rank};
     });
 }

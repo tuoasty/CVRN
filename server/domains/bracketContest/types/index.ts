@@ -39,7 +39,6 @@ export interface BracketContestBoardRow {
     correct: number;
     decided: number;
     rank: number;
-    ahead: number;
 }
 
 export interface BracketContestEntry {

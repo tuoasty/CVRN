@@ -210,11 +210,11 @@ describe("rankEntries", () => {
             {name: "c", points: 30},
             {name: "d", points: 5},
         ], (e) => e.name);
-        expect(ranked.map((r) => [r.name, r.rank, r.ahead])).toEqual([
-            ["c", 1, 0],
-            ["a", 2, 1],
-            ["b", 2, 1],
-            ["d", 4, 3],
+        expect(ranked.map((r) => [r.name, r.rank])).toEqual([
+            ["c", 1],
+            ["a", 2],
+            ["b", 2],
+            ["d", 4],
         ]);
     });
 });

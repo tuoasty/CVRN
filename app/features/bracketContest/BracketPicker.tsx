@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from "react";
 import Link from "next/link";
-import {usePathname, useRouter} from "next/navigation";
+import {useRouter} from "next/navigation";
 import type {Match, PlayoffBracket} from "@/shared/types/db";
 import type {TeamWithRegion} from "@/server/domains/team";
 import {useSeasonContext} from "@/app/(public)/[region]/[season]/context";
@@ -41,7 +41,8 @@ import {clientLogger} from "@/app/utils/clientLogger";
 import {MAX_TIMEOUT_MS} from "./formatContestTime";
 import {PickMatchCard, PickMatchCardSkeleton, sourceLabel, type PickRow} from "./PickMatchCard";
 import {PickRounds} from "./PickRounds";
-import {BracketContestBoard} from "./BracketContestBoard";
+import {GradedBracket, OwnGradedSkeleton} from "./GradedBracket";
+import {LeaderboardButton} from "./LeaderboardButton";
 
 type Props = {
     brackets: PlayoffBracket[];
@@ -91,7 +92,6 @@ function useContestStatus(playoffStarted: boolean, closesAt: string | null): [Br
 export function BracketPicker({brackets, matches, teams}: Props) {
     const {season} = useSeasonContext();
     const router = useRouter();
-    const pathname = usePathname();
     const account = useAccount();
     const [status, markClosed] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
     const signedIn = !!account;
@@ -111,7 +111,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
     const [pending, setPending] = useState<PendingClear | null>(null);
     const [leaveHref, setLeaveHref] = useState<string | null>(null);
 
-    const picks = status === "closed" ? base.picks : working ?? base.picks;
+    const picks = working ?? base.picks;
     const dirty = !samePicks(picks, savedPicks);
     const changed = status === "open" && working !== null && dirty;
     const published = entry?.status === "published";
@@ -225,38 +225,45 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         );
     }
 
-    if (status === "closed" && account !== undefined) {
-        return (
-            <div className="page-wide space-y-6 py-6">
-                <div className="space-y-4">
-                    <Header />
-                    <p className="flex min-h-10 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
-                        <span>The bracket contest is closed.</span>
-                        {signedIn && loaded && !published && <span>You did not enter.</span>}
-                        {published && entry && (
-                            <Link
-                                href={`${pathname}/${entry.id}`}
-                                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 hover:decoration-2 md:min-h-0"
-                            >
-                                View your bracket
-                            </Link>
-                        )}
-                    </p>
-                </div>
-                <BracketContestBoard seasonId={season.id} ownEntryId={published && entry ? entry.id : null} />
-            </div>
-        );
-    }
-
     if (signedIn && loadError && !loaded) {
         return (
             <div className="page-wide space-y-4 py-6">
                 <Header />
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-muted-foreground">Your bracket could not be loaded.</p>
-                    <Button variant="outline" onClick={() => void reloadEntry()}>
-                        Retry
-                    </Button>
+                    <div className="flex gap-3">
+                        <Button variant="outline" className="h-11 md:h-9" onClick={() => void reloadEntry()}>
+                            Retry
+                        </Button>
+                        {status === "closed" && <LeaderboardButton />}
+                    </div>
+                </div>
+            </div>
+        );
+    }
+
+    if (status === "closed") {
+        if (account === undefined || (signedIn && !loaded)) {
+            return <OwnGradedSkeleton brackets={brackets} matches={matches} />;
+        }
+        if (published && entry) {
+            return <GradedBracket own entryId={entry.id} brackets={brackets} matches={matches} teams={teams} />;
+        }
+        return (
+            <div className="page-wide space-y-4 py-6">
+                <Header />
+                <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                    <p className="text-sm text-muted-foreground">
+                        {signedIn ? "You did not enter." : "Sign in to see your bracket."}
+                    </p>
+                    <div className="flex gap-3">
+                        {!signedIn && (
+                            <Button asChild className="h-11 md:h-9">
+                                <Link href={loginHref}>Sign in</Link>
+                            </Button>
+                        )}
+                        <LeaderboardButton />
+                    </div>
                 </div>
             </div>
         );

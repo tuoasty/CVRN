@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import {usePathname, useRouter} from "next/navigation";
+import {useRouter} from "next/navigation";
 import {ChevronRight} from "lucide-react";
 import {cn} from "@/lib/utils";
 import {Button} from "@/app/components/ui/button";
@@ -64,7 +64,7 @@ function BoardRow({row, own, href}: {row: BracketContestBoardRow; own: boolean; 
     );
 }
 
-function BoardSkeleton() {
+export function BoardSkeleton() {
     return (
         <div aria-busy="true">
             <Skeleton className="h-5 w-48" />
@@ -94,9 +94,10 @@ function BoardSkeleton() {
     );
 }
 
-export function BracketContestBoard({seasonId, ownEntryId}: {seasonId: string; ownEntryId: string | null}) {
+type BoardProps = {seasonId: string; ownEntryId: string | null; entryBaseHref: string};
+
+export function BracketContestBoard({seasonId, ownEntryId, entryBaseHref}: BoardProps) {
     const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
-    const pathname = usePathname();
 
     if (notClosed) {
         return <p className="py-10 text-center text-sm text-muted-foreground">The leaderboard shows once the contest closes.</p>;
@@ -134,7 +135,7 @@ export function BracketContestBoard({seasonId, ownEntryId}: {seasonId: string; o
                 <thead><HeaderRow /></thead>
                 <tbody>
                     {board.rows.map((row) => (
-                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} href={`${pathname}/${row.entryId}`} />
+                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} href={`${entryBaseHref}/${row.entryId}`} />
                     ))}
                 </tbody>
             </table>
