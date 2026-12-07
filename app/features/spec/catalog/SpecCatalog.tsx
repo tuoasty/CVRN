@@ -26,7 +26,7 @@ import {unpublishableSpecNames} from './transfer';
 import {useSpecCatalogUrl} from './useSpecCatalogUrl';
 import {orderRegions} from './catalogParams';
 import {useRegionDraft} from './useRegionDraft';
-import {useLeaveGuard} from './useLeaveGuard';
+import {useLeaveGuard} from '@/app/hooks/useLeaveGuard';
 import {RegionState, buildRegionState, groupByStars} from './catalogState';
 import {buildSavePayload} from './regionDraft';
 

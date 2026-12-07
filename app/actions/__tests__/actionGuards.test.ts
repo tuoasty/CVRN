@@ -58,6 +58,13 @@ const PUBLIC_ACTIONS = new Set([
     "getRangedSeasonLeaderboardAction",
     "getAllRegionsAction",
     "getStandingsAction",
+    "getBracketContestBoardAction",
+    "getBracketContestEntryAction",
+]);
+
+const PLAYER_ACTIONS = new Set([
+    "getMyBracketContestAction",
+    "saveBracketContestAction",
 ]);
 
 const READ_NAME = /^(get|search|preview|download|export)/;
@@ -92,7 +99,7 @@ describe("server action guards", () => {
 
     it("guards every non-public action with requireGroups", () => {
         const unguarded = actions
-            .filter(action => !PUBLIC_ACTIONS.has(action.name) && !action.body.includes("requireGroups("))
+            .filter(action => !PUBLIC_ACTIONS.has(action.name) && !PLAYER_ACTIONS.has(action.name) && !action.body.includes("requireGroups("))
             .map(action => `${action.file}: ${action.name}`);
         expect(unguarded).toEqual([]);
     });
@@ -102,6 +109,19 @@ describe("server action guards", () => {
             .filter(action => PUBLIC_ACTIONS.has(action.name) && action.body.includes("requireGroups("))
             .map(action => action.name);
         expect(guardedPublic).toEqual([]);
+    });
+
+    it("guards every player action with requireUser and no group guard", () => {
+        const wrong = actions
+            .filter(action => PLAYER_ACTIONS.has(action.name))
+            .filter(action => !action.body.includes("requireUser(") || action.body.includes("requireGroups("))
+            .map(action => action.name);
+        expect(wrong).toEqual([]);
+    });
+
+    it("lists only player actions that exist", () => {
+        const names = new Set(actions.map(action => action.name));
+        expect([...PLAYER_ACTIONS].filter(name => !names.has(name))).toEqual([]);
     });
 
     it("lists only actions that exist as public", () => {

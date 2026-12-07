@@ -1,4 +1,5 @@
 import {DBClient, SheetSyncLog} from "@/shared/types/db";
+import type {Json} from "@/database.types";
 import {Err, Ok, Result} from "@/shared/types/result";
 import {serializeError} from "@/server/utils/serializeableError";
 import {SyncChange, SyncError, SyncStatus, SyncTrigger} from "@/server/domains/sheets/types";
@@ -22,8 +23,8 @@ export async function insertSyncLog(supabase: DBClient, dto: InsertSyncLogDto): 
             status: dto.status,
             rows_processed: dto.rowsProcessed,
             rows_errored: dto.rowsErrored,
-            errors: dto.errors as unknown as import("@/database.types").Json,
-            changes: dto.changes as unknown as import("@/database.types").Json,
+            errors: dto.errors as unknown as NonNullable<Json>,
+            changes: dto.changes as unknown as NonNullable<Json>,
         })
         .select()
         .single();

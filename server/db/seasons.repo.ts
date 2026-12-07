@@ -118,6 +118,24 @@ export async function updateSeasonById(
     return Ok(data);
 }
 
+export async function updateBracketContestClose(
+    supabase: DBClient,
+    seasonId: string,
+    closesAt: string | null
+): Promise<Result<Season>> {
+    const {data, error} = await supabase
+        .from("seasons")
+        .update({bracket_contest_closes_at: closesAt})
+        .eq("id", seasonId)
+        .select()
+        .single();
+    if (error?.message === "bracket_contest_frozen") {
+        return Err({message: "The bracket contest has closed. Reset the playoff bracket to reopen it.", code: "VALIDATION_ERROR"});
+    }
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok(data);
+}
+
 export async function deleteSeasonById(supabase: DBClient, seasonId: string): Promise<Result<true>> {
     const {error} = await supabase
         .from("seasons")

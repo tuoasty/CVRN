@@ -2,13 +2,13 @@ import {DBClient} from "@/shared/types/db";
 import {Err, Ok, Result} from "@/shared/types/result";
 import {serializeError} from "@/server/utils/serializeableError";
 import {logger} from "@/server/utils/logger";
-import {deletePlayoffMatchesBySeasonId, updateSeasonPlayoffStatus} from "@/server/db/playoff.repo";
+import {rpcResetPlayoffBrackets} from "@/server/db/playoff.repo";
 import {findSeasonById} from "@/server/db/seasons.repo";
 
 export async function resetPlayoffBracketsService(
     supabase: DBClient,
     seasonId: string
-): Promise<Result<{ message: string }>> {
+): Promise<Result<{ entriesDeleted: number }>> {
     try {
         const seasonResult = await findSeasonById(supabase, seasonId);
         if (!seasonResult.ok) {
@@ -31,25 +31,14 @@ export async function resetPlayoffBracketsService(
             });
         }
 
-        const deleteResult = await deletePlayoffMatchesBySeasonId(supabase, seasonId);
-        if (!deleteResult.ok) {
-            logger.error({ seasonId, error: deleteResult.error }, "Failed to delete playoff matches");
-            return deleteResult;
+        const resetResult = await rpcResetPlayoffBrackets(supabase, seasonId);
+        if (!resetResult.ok) {
+            logger.error({ seasonId, error: resetResult.error }, "Failed to reset playoff brackets");
+            return resetResult;
         }
 
-        const updateResult = await updateSeasonPlayoffStatus(supabase, seasonId, {
-            playoffStarted: false
-        });
-        if (!updateResult.ok) {
-            logger.error({ seasonId, error: updateResult.error }, "Failed to update season playoff status");
-            return updateResult;
-        }
-
-        logger.info({ seasonId }, "Playoff brackets reset successfully");
-
-        return Ok({
-            message: "Playoff brackets reset successfully"
-        });
+        logger.info({ seasonId, entriesDeleted: resetResult.value }, "Playoff brackets reset successfully");
+        return Ok({ entriesDeleted: resetResult.value });
     } catch (error) {
         logger.error({ error }, "Unexpected error resetting playoff brackets");
         return Err(serializeError(error));

@@ -52,7 +52,7 @@ export async function runCardBulkJob(admin: DBClient, p: {
     const failures: CardBulkFailure[] = []
     const artCache: CardArtCache = new Map()
 
-    const progress = () => ({ done, failed, failures: failures as unknown as Json })
+    const progress = () => ({ done, failed, failures: failures as unknown as NonNullable<Json> })
     const finish = (status: 'completed' | 'stopped', stopReason: string | null = null) =>
         writeJob(admin, jobId, {
             ...progress(),

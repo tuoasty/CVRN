@@ -25,11 +25,14 @@ import { toast } from "@/app/utils/toast";
 import { errorCodeToUserMessage } from "@/app/lib/errorMessages";
 import { clientLogger } from "@/app/utils/clientLogger";
 import { PlayoffBracketDisplay } from "./PlayoffBracketDisplay";
+import { BracketContestControl } from "./BracketContestControl";
+import { PlayoffConfigPicker } from "./PlayoffConfigPicker";
 import { StandingsHiddenToggle } from "@/app/features/standings/StandingsHiddenToggle";
 import { AlertTriangle, Loader2, Trash2, Trophy, ListOrdered, X } from "lucide-react";
 import { AdminPageHeader } from "@/app/components/admin/AdminPageHeader";
 import { useAdminContextStore } from "@/app/stores/adminContextStore";
 import { useIsSuperAdmin } from "@/app/admin/AdminRoleProvider";
+import { useBracketContestCounts } from "@/app/hooks/useBracketContest";
 
 export default function PlayoffManagementPage() {
     const { selectedSeasonId, selectedRegionId } = useAdminContextStore();
@@ -43,7 +46,7 @@ export default function PlayoffManagementPage() {
     const { seasons: allSeasons } = useSeasons();
     const { regions } = useRegions();
     const selectedRegionCode = regions.find((r) => r.id === selectedRegionId)?.code;
-    const { configs } = usePlayoffConfigs();
+    const { configs, isLoading: configsLoading, error: configsError } = usePlayoffConfigs();
     const { brackets, incomingMap, isLoading: loadingBrackets } = usePlayoffBrackets(selectedSeasonId ?? null);
 
     const { matches } = useAllMatches();
@@ -56,17 +59,27 @@ export default function PlayoffManagementPage() {
     }, [brackets, matches]);
 
     const selectedSeason = allSeasons.find((s) => s.id === selectedSeasonId);
+    const playoffMatches = useMemo(
+        () => matches.filter((m) => m.season_id === selectedSeasonId && m.match_type === "playoffs"),
+        [matches, selectedSeasonId],
+    );
     const hasPlayoffStarted = selectedSeason?.playoff_started || false;
 
     const seasonIdValue = selectedSeasonId ?? "";
     const regionIdValue = selectedRegionId ?? "";
+    const { counts: contestCounts, error: contestCountsError } = useBracketContestCounts(
+        selectedSeasonId ?? null,
+        isResetDialogOpen && isSuperAdmin,
+    );
+    const contestCountReady = !!contestCounts || !!contestCountsError;
 
     const seasonConfig = configs.find((c) => c.id === selectedSeason?.playoff_config_id);
     const templateKey = seasonConfig?.template;
-    const totalTeams =
+    const seasonTemplate =
         templateKey && templateKey in templates
-            ? templates[templateKey as keyof typeof templates].teams
-            : 0;
+            ? templates[templateKey as keyof typeof templates]
+            : null;
+    const totalTeams = seasonTemplate?.teams ?? 0;
 
     const handleGenerateBracket = async () => {
         if (!seasonIdValue) {
@@ -108,7 +121,12 @@ export default function PlayoffManagementPage() {
             return;
         }
 
-        toast.success("Playoff brackets reset successfully");
+        const deleted = result.value;
+        toast.success(
+            deleted > 0
+                ? `Playoff brackets reset. ${deleted} bracket contest ${deleted === 1 ? "entry" : "entries"} deleted`
+                : "Playoff brackets reset successfully",
+        );
         setIsResetDialogOpen(false);
         await Promise.all([mutate("seasons"), mutate("matches")]);
         setIsProcessing(false);
@@ -150,8 +168,23 @@ export default function PlayoffManagementPage() {
 
                 {seasonIdValue && (
                     <div className="panel p-4 sm:p-6 mb-6 border-l-4 border-l-primary/30">
+                        {hasPlayoffStarted && (
+                            <p className="mb-3 text-sm text-muted-foreground">
+                                Playoff config: <span className="font-semibold text-foreground">{seasonConfig?.name ?? "None"}</span>. Reset the bracket to change it.
+                            </p>
+                        )}
+
                         {!hasPlayoffStarted && (
                             <div className="space-y-3">
+                                <PlayoffConfigPicker
+                                    seasonId={seasonIdValue}
+                                    selectedId={selectedSeason?.playoff_config_id ?? null}
+                                    configs={configs}
+                                    isLoading={configsLoading}
+                                    error={configsError}
+                                    disabled={isProcessing}
+                                    onSelect={() => setCustomSeedOrder(null)}
+                                />
                                 <div className="flex flex-col gap-2 sm:flex-row">
                                     <Button
                                         onClick={handleGenerateBracket}
@@ -218,6 +251,24 @@ export default function PlayoffManagementPage() {
                                             This will permanently delete all playoff matches, brackets, and related data for this season.
                                             This action cannot be undone. You will need to regenerate the bracket after reset.
                                         </AlertDialogDescription>
+                                        <p className="text-sm text-muted-foreground">
+                                            {!contestCountReady && "Counting bracket contest entries..."}
+                                            {contestCountsError && "Bracket contest entries could not be counted. All of them are deleted with the bracket."}
+                                            {contestCounts && contestCounts.published + contestCounts.drafts === 0 && "No bracket contest entries for this season."}
+                                            {contestCounts && contestCounts.published + contestCounts.drafts > 0 && (
+                                                <>
+                                                    Also deletes{" "}
+                                                    <span className="font-semibold text-foreground">
+                                                        {contestCounts.published} published {contestCounts.published === 1 ? "bracket" : "brackets"}
+                                                    </span>
+                                                    {" and "}
+                                                    <span className="font-semibold text-foreground">
+                                                        {contestCounts.drafts} {contestCounts.drafts === 1 ? "draft" : "drafts"}
+                                                    </span>
+                                                    {" from the bracket contest."}
+                                                </>
+                                            )}
+                                        </p>
                                     </AlertDialogHeader>
                                     {completedCount > 0 && (
                                         <div className="flex gap-3 rounded-sm border border-destructive/40 bg-destructive/10 p-3">
@@ -238,6 +289,7 @@ export default function PlayoffManagementPage() {
                                         <AlertDialogCancel className="rounded-sm">Cancel</AlertDialogCancel>
                                         <AlertDialogAction
                                             onClick={handleResetBrackets}
+                                            disabled={isProcessing || !contestCountReady}
                                             className="bg-destructive text-destructive-foreground hover:bg-destructive/90 rounded-sm"
                                         >
                                             {isProcessing ? (
@@ -254,6 +306,15 @@ export default function PlayoffManagementPage() {
                             </AlertDialog>
                         )}
                     </div>
+                )}
+
+                {seasonIdValue && selectedSeason && (
+                    <BracketContestControl
+                        key={`${seasonIdValue}:${selectedSeason.bracket_contest_closes_at ?? ""}`}
+                        seasonId={seasonIdValue}
+                        season={selectedSeason}
+                        playoffMatches={playoffMatches}
+                    />
                 )}
 
                 {loadingBrackets ? (
@@ -316,13 +377,14 @@ export default function PlayoffManagementPage() {
                 </AlertDialogContent>
             </AlertDialog>
 
-            {seasonIdValue && totalTeams > 0 && (
+            {seasonIdValue && seasonTemplate && (
                 <SeedChooserDialog
                     open={isSeedDialogOpen}
                     onOpenChange={setIsSeedDialogOpen}
                     seasonId={seasonIdValue}
                     regionId={regionIdValue}
-                    totalTeams={totalTeams}
+                    template={seasonTemplate}
+                    initialSeedOrder={customSeedOrder}
                     onConfirm={(seedOrder) => {
                         setCustomSeedOrder(seedOrder);
                         setIsSeedDialogOpen(false);

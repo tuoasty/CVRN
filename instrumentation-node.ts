@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { startMemoryLog } from "@/server/utils/memoryLog";
+import { remoteDatabaseProblem } from "@/shared/utils/localDatabase";
 
 const REQUIRED = ["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "SITE_URL"];
 const EXPECTED = ["GOOGLE_SHEETS_CREDENTIALS", "CRON_SECRET", "DISCORD_TOKEN", "DISCORD_GUILD_ID", "BLOXLINK_API_KEY"];
@@ -11,6 +12,11 @@ function die(message: string): never {
 
     console.error(`[startup] ${message}`);
     process.exit(EX_CONFIG);
+}
+
+if (process.env.NODE_ENV === "development") {
+    const problem = remoteDatabaseProblem(process.env);
+    if (problem) die(problem);
 }
 
 const missing = REQUIRED.filter((key) => !process.env[key]);

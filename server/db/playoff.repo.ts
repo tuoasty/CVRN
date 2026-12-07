@@ -98,17 +98,22 @@ export async function updateSeasonPlayoffStatus(
     data: {
         playoffStarted?: boolean;
         playoffCompleted?: boolean;
+        bracketContestClosesAt?: string | null;
     }
 ): Promise<Result<Season>> {
     const updateData: {
         playoff_started?: boolean;
         playoff_completed?: boolean;
+        bracket_contest_closes_at?: string | null;
     } = {};
     if (data.playoffStarted !== undefined) {
         updateData.playoff_started = data.playoffStarted;
     }
     if (data.playoffCompleted !== undefined) {
         updateData.playoff_completed = data.playoffCompleted;
+    }
+    if (data.bracketContestClosesAt !== undefined) {
+        updateData.bracket_contest_closes_at = data.bracketContestClosesAt;
     }
 
     const {data: row, error} = await supabase
@@ -312,6 +317,12 @@ export async function findMatchesWithDetailsBySeason(
         .eq("season_id", seasonId);
     if (error) return Err(serializeError(error, "DB_ERROR"));
     return Ok((data ?? []) as unknown as PlayoffBracketWithMatch[]);
+}
+
+export async function rpcResetPlayoffBrackets(supabase: DBClient, seasonId: string): Promise<Result<number>> {
+    const {data, error} = await supabase.rpc("reset_playoff_brackets", {p_season_id: seasonId});
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok(data ?? 0);
 }
 
 export async function deletePlayoffMatchesBySeasonId(
