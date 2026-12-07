@@ -1,0 +1,129 @@
+"use client";
+
+import {cn} from "@/lib/utils";
+import {Button} from "@/app/components/ui/button";
+import {Skeleton} from "@/app/components/ui/skeleton";
+import {useBracketContestBoard} from "@/app/hooks/useBracketContest";
+import type {BracketContestBoardRow} from "@/server/domains/bracketContest";
+import {ProfileAvatar} from "./ProfileAvatar";
+
+const CELL = "px-2 py-3 sm:px-4";
+const HEAD = "pb-2 pt-0 text-xs font-semibold text-muted-foreground";
+const NUM = "text-center font-mono tabular-nums";
+const SKELETON_ROWS = 6;
+
+function percent(row: BracketContestBoardRow): string {
+    if (row.decided === 0) return "-";
+    return `${Math.round((row.correct / row.decided) * 100)}%`;
+}
+
+function HeaderRow() {
+    return (
+        <tr className="border-b border-border">
+            <th scope="col" className={cn(CELL, HEAD, "w-12 text-left")}>#</th>
+            <th scope="col" className={cn(CELL, HEAD, "text-left")}>Player</th>
+            <th scope="col" className={cn(CELL, HEAD, "text-center")}>Points</th>
+            <th scope="col" className={cn(CELL, HEAD, "text-center")} title="Correct picks out of matches decided so far">Correct</th>
+        </tr>
+    );
+}
+
+function BoardRow({row, own}: {row: BracketContestBoardRow; own: boolean}) {
+    return (
+        <tr className="transition-colors duration-150 hover:bg-muted/30 motion-reduce:transition-none">
+            <td className={cn(CELL, "font-mono tabular-nums text-muted-foreground")}>{row.rank}</td>
+            <td className={cn(CELL, "w-full max-w-0")}>
+                <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+                    <ProfileAvatar avatarUrl={row.avatarUrl} defaultAvatarIndex={row.defaultAvatarIndex} />
+                    <span className="flex min-w-0 flex-col">
+                        <span className={cn("truncate", own ? "font-semibold text-foreground underline decoration-2 underline-offset-4" : "font-medium")}>
+                            {row.displayName}
+                        </span>
+                        {row.username && <span className="truncate text-xs text-muted-foreground">@{row.username}</span>}
+                    </span>
+                </span>
+            </td>
+            <td className={cn(CELL, NUM, "font-semibold")}>{row.points}</td>
+            <td className={cn(CELL, NUM, "whitespace-nowrap")}>
+                {percent(row)}
+                <span className="ml-2 hidden text-muted-foreground sm:inline">{row.correct}/{row.decided}</span>
+            </td>
+        </tr>
+    );
+}
+
+function BoardSkeleton() {
+    return (
+        <div aria-busy="true">
+            <Skeleton className="h-5 w-48" />
+            <table className="mt-4 w-full border-collapse text-sm">
+                <thead><HeaderRow /></thead>
+                <tbody>
+                    {Array.from({length: SKELETON_ROWS}, (_, i) => (
+                        <tr key={i}>
+                            <td className={CELL}><Skeleton className="h-4 w-4" /></td>
+                            <td className={cn(CELL, "w-full max-w-0")}>
+                                <span className="flex items-center gap-2 sm:gap-3">
+                                    <Skeleton className="size-7 shrink-0" />
+                                    <span className="flex flex-col gap-1">
+                                        <Skeleton className="h-4 w-32" />
+                                        <Skeleton className="h-3 w-20" />
+                                    </span>
+                                </span>
+                            </td>
+                            <td className={CELL}><Skeleton className="mx-auto h-4 w-10" /></td>
+                            <td className={CELL}><Skeleton className="mx-auto h-4 w-10" /></td>
+                        </tr>
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}
+
+export function BracketContestBoard({seasonId, ownEntryId}: {seasonId: string; ownEntryId: string | null}) {
+    const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
+
+    if (notClosed) {
+        return <p className="py-10 text-center text-sm text-muted-foreground">The leaderboard shows once the contest closes.</p>;
+    }
+
+    if (error) {
+        return (
+            <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
+                <p className="text-sm text-muted-foreground">The leaderboard could not be loaded.</p>
+                <Button variant="outline" onClick={retry}>Retry</Button>
+            </div>
+        );
+    }
+
+    if (isLoading || !board) return <BoardSkeleton />;
+
+    if (board.rows.length === 0) {
+        return <p className="py-10 text-center text-sm text-muted-foreground">No published brackets.</p>;
+    }
+
+    const started = board.rows.some((row) => row.decided > 0);
+    const entries = board.rows.length;
+
+    return (
+        <div>
+            <p className="text-sm text-muted-foreground">
+                <span className="font-mono tabular-nums text-foreground">{entries}</span>
+                {entries === 1 ? " entry" : " entries"}
+                {" · Max "}
+                <span className="font-mono tabular-nums text-foreground">{board.max}</span>
+                {" points"}
+                {!started && " · No playoff results yet."}
+            </p>
+            <table className="mt-4 w-full border-collapse text-sm">
+                <thead><HeaderRow /></thead>
+                <tbody>
+                    {board.rows.map((row) => (
+                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} />
+                    ))}
+                </tbody>
+            </table>
+        </div>
+    );
+}

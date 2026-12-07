@@ -58,6 +58,7 @@ const PUBLIC_ACTIONS = new Set([
     "getRangedSeasonLeaderboardAction",
     "getAllRegionsAction",
     "getStandingsAction",
+    "getBracketContestBoardAction",
 ]);
 
 const PLAYER_ACTIONS = new Set([

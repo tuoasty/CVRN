@@ -42,6 +42,7 @@ import {clientLogger} from "@/app/utils/clientLogger";
 import {MAX_TIMEOUT_MS} from "./formatContestTime";
 import {PickMatchCard, PickMatchCardSkeleton, type PickRow} from "./PickMatchCard";
 import {PickRounds} from "./PickRounds";
+import {BracketContestBoard} from "./BracketContestBoard";
 
 type Props = {
     brackets: PlayoffBracket[];
@@ -230,6 +231,21 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         );
     }
 
+    if (status === "closed" && account !== undefined) {
+        return (
+            <div className="page-wide space-y-6 py-6">
+                <div className="space-y-4">
+                    <Header />
+                    <p className="flex min-h-10 items-center text-sm text-muted-foreground">
+                        The bracket contest is closed.
+                        {signedIn && loaded && !published && " You did not enter."}
+                    </p>
+                </div>
+                <BracketContestBoard seasonId={season.id} ownEntryId={published && entry ? entry.id : null} />
+            </div>
+        );
+    }
+
     if (signedIn && loadError && !loaded) {
         return (
             <div className="page-wide space-y-4 py-6">
@@ -267,8 +283,6 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                 <Header />
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-muted-foreground">
-                        {status === "closed" && "The bracket contest is closed."}
-                        {status === "closed" && signedIn && (published ? " Your published bracket is locked." : " Not entered.")}
                         {status === "open" && account === null && "Sign in with Discord to fill your bracket."}
                         {status === "open" && signedIn && (
                             <>
@@ -298,6 +312,9 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                         </div>
                     )}
                 </div>
+                {status === "open" && signedIn && (
+                    <p className="text-[13px] text-muted-foreground">Your Discord name and avatar show on the leaderboard after close.</p>
+                )}
             </div>
             <div className="page-bleed hidden pb-6 md:block">
                 <BracketCanvas brackets={visibleBrackets} renderMatch={renderMatch} isSettled={isSettled} />

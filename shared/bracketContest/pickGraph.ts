@@ -6,7 +6,9 @@ export type SlotSource =
 
 export interface PickNode {
     id: string;
+    matchId: string;
     round: string;
+    group: "upper" | "lower";
     matchCode: string;
     home: SlotSource;
     away: SlotSource;
@@ -28,6 +30,7 @@ export interface GraphBracket {
     id: string;
     match_id: string;
     round: string;
+    playoff_group: string | null;
     seed_home: number | null;
     seed_away: number | null;
     next_bracket_id: string | null;
@@ -54,8 +57,8 @@ export type ClickResult =
     | {kind: "applied"; picks: Picks}
     | {kind: "confirm"; picks: Picks; dropped: string[]};
 
-const RESET_ROUND = "bracket_reset";
-const GRAND_FINAL_ROUND = "grand_final";
+export const RESET_ROUND = "bracket_reset";
+export const GRAND_FINAL_ROUND = "grand_final";
 
 function isSide(value: string | null): value is Side {
     return value === "home" || value === "away";
@@ -84,7 +87,9 @@ export function buildPickGraph(brackets: readonly GraphBracket[], matches: reado
         const feeds = incoming.get(b.id) ?? {};
         nodes.set(b.id, {
             id: b.id,
+            matchId: b.match_id,
             round: b.round,
+            group: b.playoff_group === "lower" ? "lower" : "upper",
             matchCode: match?.match_code ?? "",
             home: feeds.home ?? {kind: "entry", teamId: match?.home_team_id ?? null, seed: b.seed_home},
             away: feeds.away ?? {kind: "entry", teamId: match?.away_team_id ?? null, seed: b.seed_away},
@@ -153,7 +158,7 @@ export function resolveSlots(graph: PickGraph, picks: Picks): Map<string, Resolv
     return slots;
 }
 
-function grandFinalId(graph: PickGraph): string | null {
+export function grandFinalId(graph: PickGraph): string | null {
     for (const node of graph.nodes.values()) if (node.round === GRAND_FINAL_ROUND) return node.id;
     return null;
 }

@@ -70,6 +70,7 @@ import {getPublicSpecSnapshot, getPublishedSpecRegions, getPublicSpecs, getRecen
 import {getRecords} from "@/server/domains/record";
 import {getSeasonOverallInputs} from "@/server/domains/overall";
 import {getBoosterRobloxIds} from "@/server/domains/booster";
+import {getBracketContestBoard} from "@/server/domains/bracketContest";
 import {getSupabaseAdmin} from "@/server/supabase/admin";
 import type {DBClient} from "@/shared/types/db";
 import {Result} from "@/shared/types/result";
@@ -597,6 +598,13 @@ export const getCachedPlayoffMatches = unstable_cache(
         ),
     ["public:playoff-matches"],
     {tags: [CACHE_TAGS.matches, CACHE_TAGS.playoffs], revalidate: PUBLIC_REVALIDATE_SECONDS},
+);
+
+export const getCachedBracketContestBoard = unstable_cache(
+    async (seasonId: string) =>
+        unwrap(await getBracketContestBoard(createPublicClient(), seasonId), "getCachedBracketContestBoard"),
+    ["public:bracket-contest-board"],
+    {tags: [CACHE_TAGS.playoffs, CACHE_TAGS.matches], revalidate: PUBLIC_REVALIDATE_SECONDS},
 );
 
 export const getCachedMatchSitemapRows = unstable_cache(

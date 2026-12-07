@@ -44,7 +44,7 @@ export async function saveBracketContest(
         if (!saved.ok) return saved;
 
         logger.info({userId, seasonId: input.seasonId, status: saved.value.status, picks: input.picks.length}, "Bracket contest saved");
-        return Ok({status: saved.value.status, updatedAt: saved.value.updated_at, picks});
+        return Ok({id: saved.value.id, status: saved.value.status, updatedAt: saved.value.updated_at, picks});
     } catch (error) {
         logger.error({error}, "Unexpected error saving bracket contest");
         return Err(serializeError(error));

@@ -44,7 +44,7 @@ describe("saveBracketContest", () => {
         mocks.findPlayoffBracketsBySeasonId.mockResolvedValue(Ok(brackets));
         mocks.findPlayoffMatchesFullBySeason.mockResolvedValue(Ok(matches));
         mocks.rpcSaveBracketContest.mockImplementation(async (_admin, row) =>
-            Ok({status: row.status, updated_at: "2026-12-01T00:00:00Z"}));
+            Ok({id: "entry-1", status: row.status, updated_at: "2026-12-01T00:00:00Z"}));
     });
 
     it("saves a partial draft for the session user", async () => {

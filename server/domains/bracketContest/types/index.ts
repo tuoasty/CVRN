@@ -1,11 +1,13 @@
 import type {z} from "zod";
 import type {
+    GetBracketContestBoardSchema,
     GetBracketContestCountsSchema,
     GetMyBracketContestSchema,
     SaveBracketContestSchema,
     SetBracketContestCloseSchema,
 } from "./schemas";
 
+export type GetBracketContestBoardInput = z.infer<typeof GetBracketContestBoardSchema>;
 export type SetBracketContestCloseInput = z.infer<typeof SetBracketContestCloseSchema>;
 export type GetMyBracketContestInput = z.infer<typeof GetMyBracketContestSchema>;
 export type SaveBracketContestInput = z.infer<typeof SaveBracketContestSchema>;
@@ -14,6 +16,7 @@ export type GetBracketContestCountsInput = z.infer<typeof GetBracketContestCount
 export type BracketContestEntryStatus = "draft" | "published";
 
 export interface MyBracketContest {
+    id: string;
     status: BracketContestEntryStatus;
     updatedAt: string;
     picks: Record<string, string>;
@@ -24,7 +27,27 @@ export interface BracketContestCounts {
     drafts: number;
 }
 
+export interface BracketContestBoardRow {
+    entryId: string;
+    displayName: string;
+    username: string | null;
+    avatarUrl: string | null;
+    defaultAvatarIndex: number;
+    points: number;
+    correct: number;
+    decided: number;
+    rank: number;
+    ahead: number;
+}
+
+export interface BracketContestBoard {
+    max: number;
+    nodeCount: number;
+    rows: BracketContestBoardRow[];
+}
+
 export {
+    GetBracketContestBoardSchema,
     GetBracketContestCountsSchema,
     GetMyBracketContestSchema,
     SaveBracketContestSchema,

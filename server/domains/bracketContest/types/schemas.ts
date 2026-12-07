@@ -9,6 +9,10 @@ export const GetMyBracketContestSchema = z.object({
     seasonId: z.uuid(),
 });
 
+export const GetBracketContestBoardSchema = z.object({
+    seasonId: z.uuid(),
+});
+
 export const GetBracketContestCountsSchema = z.object({
     seasonId: z.uuid(),
 });

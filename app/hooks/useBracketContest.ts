@@ -1,5 +1,6 @@
 import useSWR, {mutate as globalMutate} from 'swr';
 import {
+    getBracketContestBoardAction,
     getBracketContestCountsAction,
     getMyBracketContestAction,
     saveBracketContestAction,
@@ -7,7 +8,7 @@ import {
 } from '@/app/actions/bracketContest.actions';
 import {Ok, Result} from '@/shared/types/result';
 import {SerializableError} from '@/server/utils/serializeableError';
-import type {BracketContestCounts, MyBracketContest} from '@/server/domains/bracketContest';
+import type {BracketContestBoard, BracketContestCounts, MyBracketContest} from '@/server/domains/bracketContest';
 import type {Picks} from '@/shared/bracketContest/pickGraph';
 
 export async function saveBracketContestClose(seasonId: string, closesAt: string | null): Promise<Result<true, SerializableError>> {
@@ -68,4 +69,30 @@ export function useBracketContestCounts(seasonId: string | null, enabled: boolea
         {revalidateOnFocus: false, revalidateOnMount: true, dedupingInterval: 0},
     );
     return {counts: data ?? null, error: error?.message ?? null};
+}
+
+class BoardError extends Error {
+    constructor(message: string, readonly code: string | undefined) {
+        super(message);
+    }
+}
+
+async function fetchBoard([, seasonId]: readonly [string, string]): Promise<BracketContestBoard> {
+    const result = await getBracketContestBoardAction({seasonId});
+    if (!result.ok) throw new BoardError(result.error.message, result.error.code);
+    return result.value;
+}
+
+export function useBracketContestBoard(seasonId: string, enabled: boolean) {
+    const {data, error, isLoading, mutate} = useSWR<BracketContestBoard, BoardError>(
+        enabled ? (['bracket-contest-board', seasonId] as const) : null,
+        fetchBoard,
+    );
+    return {
+        board: data ?? null,
+        isLoading: enabled && isLoading,
+        notClosed: error?.code === 'CONFLICT',
+        error: error && error.code !== 'CONFLICT' ? error.message : null,
+        retry: () => void mutate(),
+    };
 }

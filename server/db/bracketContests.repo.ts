@@ -62,3 +62,61 @@ export async function countBracketContestsBySeasonId(
     const published = (data ?? []).filter((row) => row.status === "published").length;
     return Ok({published, drafts: (data ?? []).length - published});
 }
+
+const PAGE_SIZE = 1000;
+
+export type PublishedBracketContest = {id: string; picks: Record<string, string>};
+
+export type BracketContestEntrant = {
+    entryId: string;
+    displayName: string;
+    username: string | null;
+    avatarUrl: string | null;
+    defaultAvatarIndex: number;
+};
+
+export async function rpcBracketContestStatus(supabase: DBClient, seasonId: string): Promise<Result<string | null>> {
+    const {data, error} = await supabase.rpc("bracket_contest_status", {p_season_id: seasonId});
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok(data ?? null);
+}
+
+export async function findPublishedBracketContests(
+    supabase: DBClient,
+    seasonId: string,
+): Promise<Result<PublishedBracketContest[]>> {
+    const entries: PublishedBracketContest[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+        const {data, error} = await supabase
+            .from("bracket_contests")
+            .select("id, bracket_contest_picks(playoff_bracket_id, team_id)")
+            .eq("season_id", seasonId)
+            .eq("status", "published")
+            .order("id")
+            .range(from, from + PAGE_SIZE - 1);
+        if (error) return Err(serializeError(error, "DB_ERROR"));
+        const page = data ?? [];
+        for (const row of page) {
+            entries.push({
+                id: row.id,
+                picks: Object.fromEntries(row.bracket_contest_picks.map((p) => [p.playoff_bracket_id, p.team_id])),
+            });
+        }
+        if (page.length < PAGE_SIZE) return Ok(entries);
+    }
+}
+
+export async function rpcBracketContestEntrants(
+    supabase: DBClient,
+    seasonId: string,
+): Promise<Result<BracketContestEntrant[]>> {
+    const {data, error} = await supabase.rpc("bracket_contest_entrants", {p_season_id: seasonId});
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok((data ?? []).map((row) => ({
+        entryId: row.entry_id,
+        displayName: row.display_name ?? "Discord user",
+        username: row.username ?? null,
+        avatarUrl: row.avatar_url ?? null,
+        defaultAvatarIndex: row.default_avatar_index ?? 0,
+    })));
+}

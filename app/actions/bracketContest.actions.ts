@@ -1,12 +1,16 @@
 "use server"
 
-import {Err, Result} from "@/shared/types/result";
+import {Err, Ok, Result} from "@/shared/types/result";
 import type {DBClient, Season} from "@/shared/types/db";
 import {createServerSupabase} from "@/server/supabase/server";
 import {getSupabaseAdmin} from "@/server/supabase/admin";
 import {requireGroups, requireUser} from "@/server/domains/auth";
 import {
+    BRACKET_CONTEST_NOT_CLOSED,
+    type BracketContestBoard,
+    getBracketContestWindow,
     type BracketContestCounts,
+    GetBracketContestBoardSchema,
     getBracketContestCounts,
     GetBracketContestCountsSchema,
     getMyBracketContest,
@@ -17,6 +21,9 @@ import {
     setBracketContestClose,
     SetBracketContestCloseSchema,
 } from "@/server/domains/bracketContest";
+import {createPublicClient} from "@/server/supabase/server-public";
+import {getCachedBracketContestBoard} from "@/server/cache/publicReads";
+import {createError, serializeError} from "@/server/utils/serializeableError";
 import {revalidatePublicData} from "@/server/cache/revalidate";
 import {CACHE_TAGS} from "@/server/cache/tags";
 
@@ -64,4 +71,18 @@ export async function getBracketContestCountsAction(input: unknown): Promise<Res
     if (!guard.ok) return guard;
 
     return getBracketContestCounts(supabase, parsed.data);
+}
+
+export async function getBracketContestBoardAction(input: unknown): Promise<Result<BracketContestBoard>> {
+    const parsed = GetBracketContestBoardSchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    try {
+        const status = await getBracketContestWindow(createPublicClient(), parsed.data.seasonId);
+        if (!status.ok) return status;
+        if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        return Ok(await getCachedBracketContestBoard(parsed.data.seasonId));
+    } catch (error) {
+        return Err(serializeError(error));
+    }
 }
