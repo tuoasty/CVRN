@@ -19,6 +19,8 @@ import {
 } from "@/server/domains/season";
 import { requireGroups } from "@/server/domains/auth";
 import {revalidatePath} from "next/cache";
+import {revalidatePublicData} from "@/server/cache/revalidate";
+import {CACHE_TAGS} from "@/server/cache/tags";
 import {z} from "zod";
 
 export async function getAllSeasonsAction() {
@@ -58,7 +60,10 @@ export async function updateSeasonAction(data: unknown) {
     const guard = await requireGroups(supabase, ['admin'], { action: "updateSeason", target: parsed.data });
     if (!guard.ok) return guard;
     const result = await updateSeason(supabase, parsed.data);
-    if (result.ok) revalidatePath('/admin/seasons');
+    if (result.ok) {
+        revalidatePath('/admin/seasons');
+        revalidatePublicData([CACHE_TAGS.seasons]);
+    }
     return result;
 }
 

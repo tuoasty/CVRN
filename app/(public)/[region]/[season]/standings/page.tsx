@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import StandingsPage from "@/app/(public)/standings/StandingsPage";
+import StandingsHidden from "@/app/(public)/standings/StandingsHidden";
 import {
     getCachedRegionByCode,
     getCachedSeasonBySlugAndRegion,
@@ -26,6 +27,10 @@ export default async function Page({ params }: PageProps) {
         regionRecord.id,
     );
     if (!seasonRecord) notFound();
+
+    if (seasonRecord.standings_hidden) {
+        return <StandingsHidden season={seasonRecord} region={regionRecord} />;
+    }
 
     const [standings, completed, upcoming] = await Promise.all([
         getCachedStandings(seasonRecord.id, regionRecord.id),

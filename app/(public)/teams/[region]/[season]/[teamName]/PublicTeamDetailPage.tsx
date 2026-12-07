@@ -30,6 +30,7 @@ type Props = {
     standingMethod: StandingMethod;
     standing: StandingWithInfo | null;
     teamCount: number;
+    standingsHidden: boolean;
     strength: RankedValue;
     schedule: RankedValue;
     strengths: Record<string, number | null>;
@@ -53,6 +54,7 @@ export default function PublicTeamDetailPage({
     standingMethod,
     standing,
     teamCount,
+    standingsHidden,
     strength,
     schedule,
     strengths,
@@ -75,6 +77,7 @@ export default function PublicTeamDetailPage({
                 formerName={formerName}
                 standing={standing}
                 teamCount={teamCount}
+                standingsHidden={standingsHidden}
                 standingMethod={standingMethod}
                 strength={strength}
                 teamsHref={teamsHref}

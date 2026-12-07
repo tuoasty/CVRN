@@ -221,6 +221,7 @@ export function buildHomeView(input: HomeInput): HomeView {
                     awayTeamId: away.id,
                     standings: input.standings,
                     standingMethod,
+                    standingsHidden: input.season.standings_hidden,
                     completed: input.completed.filter(x => x.match.id !== m.match.id),
                     leaderRows: input.leaderRows,
                     matchTotals: isFinal ? totalsByMatch.get(m.match.id) ?? [] : null,
@@ -321,7 +322,7 @@ export function buildHomeView(input: HomeInput): HomeView {
                 label: shownRound ? `Team of the Week · ${shownRound}` : "Team of the Week",
                 team,
                 record: standing ? `${standing.wins ?? 0}-${standing.losses ?? 0}` : null,
-                rank: standing?.rank ?? null,
+                rank: input.season.standings_hidden ? null : standing?.rank ?? null,
                 results,
                 leaders,
             };
@@ -437,7 +438,7 @@ export function buildHomeView(input: HomeInput): HomeView {
         : null;
 
     const cutoff = season.playoff_configs?.qualified_teams ?? null;
-    const standingRows: StandingRow[] = [...input.standings]
+    const standingRows: StandingRow[] = (input.season.standings_hidden ? [] : [...input.standings])
         .sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999))
         .slice(0, 10)
         .flatMap(s => {

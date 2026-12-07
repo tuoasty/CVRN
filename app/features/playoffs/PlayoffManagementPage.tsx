@@ -25,6 +25,7 @@ import { toast } from "@/app/utils/toast";
 import { errorCodeToUserMessage } from "@/app/lib/errorMessages";
 import { clientLogger } from "@/app/utils/clientLogger";
 import { PlayoffBracketDisplay } from "./PlayoffBracketDisplay";
+import { StandingsHiddenToggle } from "@/app/features/standings/StandingsHiddenToggle";
 import { AlertTriangle, Loader2, Trash2, Trophy, ListOrdered, X } from "lucide-react";
 import { AdminPageHeader } from "@/app/components/admin/AdminPageHeader";
 import { useAdminContextStore } from "@/app/stores/adminContextStore";
@@ -140,6 +141,12 @@ export default function PlayoffManagementPage() {
                     title="Playoff Brackets"
                     description="Generate and manage playoff brackets"
                 />
+
+                {selectedSeason && (
+                    <div className="mb-3">
+                        <StandingsHiddenToggle season={selectedSeason} />
+                    </div>
+                )}
 
                 {seasonIdValue && (
                     <div className="panel p-4 sm:p-6 mb-6 border-l-4 border-l-primary/30">
