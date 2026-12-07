@@ -3,7 +3,7 @@ import {templates} from "@/server/domains/playoff/helpers/playoffTemplates";
 import {fillAll, graphOf} from "./fixtures";
 import {buildPickGraph, type GraphBracket, type PickGraph, type Picks, prunePicks} from "../pickGraph";
 import {buildScoringModel} from "../scoring";
-import {averageFinish, buildPredictionStats, placementGroups, toWholePercents} from "../predictionStats";
+import {averageFinish, buildPredictionStats, placementGroups} from "../predictionStats";
 
 const DOUBLE_12 = ["1st", "2nd", "3rd", "4th", "5th-6th", "7th-8th", "9th-12th"];
 
@@ -61,7 +61,9 @@ function fourTeamStats(entries: Picks[] = fourTeamEntries) {
     return buildPredictionStats(buildScoringModel(graph), graph, entries);
 }
 
-const order = (stats: ReturnType<typeof fourTeamStats>) => stats.byTeam.map((row) => row.teamId);
+const placed = (stats: ReturnType<typeof fourTeamStats>) => stats.byPlacement.map((p) => p.teams.map((t) => [t.teamId, t.count]));
+const totalPlaced = (stats: ReturnType<typeof fourTeamStats>) =>
+    stats.byPlacement.reduce((sum, p) => sum + p.teams.reduce((inner, t) => inner + t.count, 0), 0);
 
 describe("placementGroups", () => {
     const table: [keyof typeof templates, string[]][] = [
@@ -80,36 +82,39 @@ describe("placementGroups", () => {
 });
 
 describe("buildPredictionStats", () => {
-    it.each(Object.keys(templates) as (keyof typeof templates)[])("%s: complete entries fill every row and every group", (key) => {
+    it("returns groups and placements only", () => {
+        expect(Object.keys(fourTeamStats()).sort()).toEqual(["byPlacement", "groups"]);
+    });
+
+    it.each(Object.keys(templates) as (keyof typeof templates)[])("%s: complete entries fill every group", (key) => {
         const graph = graphOf(key);
         const entries = [fillAll(graph, chalk), fillAll(graph, upsets), fillAll(graph, chalk)];
-        const stats = buildPredictionStats(buildScoringModel(graph), graph, entries);
+        const model = buildScoringModel(graph);
+        const stats = buildPredictionStats(model, graph, entries);
 
-        for (const row of stats.byTeam) {
-            expect(Object.values(row.counts).reduce((a, b) => a + b, row.noPick)).toBe(entries.length);
-            expect(row.noPick).toBe(0);
-        }
+        expect(totalPlaced(stats)).toBe(entries.length * model.entryTeams.length);
         for (const group of stats.groups) {
             const placement = stats.byPlacement.find((p) => p.groupKey === group.key)!;
             expect(placement.teams.reduce((sum, t) => sum + t.count, 0)).toBe(entries.length * group.size);
         }
     });
 
-    it("counts No pick for the teams a pruned entry no longer places", () => {
+    it("leaves out the teams a pruned entry no longer places", () => {
         const graph = graphOf("16q-lb");
+        const model = buildScoringModel(graph);
         const full = fillAll(graph, chalk);
         const first = graph.order[0];
         const rest = Object.fromEntries(Object.entries(full).filter(([id]) => id !== first));
-        const stats = buildPredictionStats(buildScoringModel(graph), graph, [prunePicks(graph, rest).picks]);
+        const stats = buildPredictionStats(model, graph, [prunePicks(graph, rest).picks]);
 
-        expect(stats.byTeam.some((row) => row.noPick === 1)).toBe(true);
-        for (const row of stats.byTeam) {
-            expect(Object.values(row.counts).reduce((a, b) => a + b, row.noPick)).toBe(1);
+        expect(totalPlaced(stats)).toBeLessThan(model.entryTeams.length);
+        for (const placement of stats.byPlacement) {
+            for (const team of placement.teams) expect(team.count).toBe(1);
         }
     });
 
     it("lists every non-zero team per placement, so a team that never leads still shows", () => {
-        expect(fourTeamStats().byPlacement.map((p) => p.teams.map((t) => [t.teamId, t.count]))).toEqual([
+        expect(placed(fourTeamStats())).toEqual([
             [["A", 8], ["B", 7], ["D", 4], ["C", 1]],
             [["A", 8], ["B", 7], ["C", 5]],
             [["C", 14], ["A", 4], ["B", 2]],
@@ -117,27 +122,19 @@ describe("buildPredictionStats", () => {
         ]);
     });
 
-    it("orders By Team rows by average predicted finish", () => {
-        expect(order(fourTeamStats())).toEqual(["A", "B", "C", "D"]);
-    });
-
-    it("breaks equal average finishes by 1st share, then seed", () => {
-        expect(order(fourTeamStats([finishing("C", "A", "B"), finishing("B", "A", "C")]))).toEqual(["B", "C", "A", "D"]);
-        expect(order(fourTeamStats([finishing("A", "C", "B"), finishing("B", "D", "A")]))).toEqual(["A", "B", "C", "D"]);
-    });
-
     it("breaks equal counts in a placement by average finish before seed", () => {
         const stats = fourTeamStats([finishing("A", "C", "B"), finishing("B", "D", "C")]);
         expect(stats.byPlacement[0].teams.map((t) => t.teamId)).toEqual(["B", "A"]);
     });
 
-    it("puts a team no entry places last, as all No pick", () => {
-        const none = fourTeamStats([{S1: "A"}]);
-        expect(none.byTeam.map((row) => [row.teamId, row.noPick])).toEqual([["A", 1], ["B", 1], ["C", 1], ["D", 1]]);
+    it("breaks equal counts and equal average finishes by seed", () => {
+        const stats = fourTeamStats([finishing("C", "A", "B"), finishing("B", "A", "C")]);
+        expect(stats.byPlacement[0].teams.map((t) => t.teamId)).toEqual(["B", "C"]);
+    });
 
-        const placed = fourTeamStats([{S1: "D", S2: "C", F: "C"}]);
-        expect(order(placed)).toEqual(["C", "D", "A", "B"]);
-        expect(placed.byTeam.map((row) => row.noPick)).toEqual([0, 0, 1, 1]);
+    it("drops teams no entry places, and empties groups nobody filled", () => {
+        expect(placed(fourTeamStats([{S1: "A"}]))).toEqual([[], [], [], []]);
+        expect(placed(fourTeamStats([{S1: "D", S2: "C", F: "C"}]))).toEqual([[["C", 1]], [["D", 1]], [], []]);
     });
 });
 
@@ -152,19 +149,5 @@ describe("averageFinish", () => {
 
     it("is null when nothing places the team", () => {
         expect(averageFinish(groups, {})).toBeNull();
-    });
-});
-
-describe("toWholePercents", () => {
-    const sum = (values: number[]) => values.reduce((a, b) => a + b, 0);
-
-    it("sums to 100 on awkward splits", () => {
-        expect(toWholePercents([1, 1, 1], 3)).toEqual([34, 33, 33]);
-        expect(sum(toWholePercents([1, 1, 1, 1, 1, 1, 1], 7))).toBe(100);
-    });
-
-    it("keeps zeros at zero", () => {
-        expect(toWholePercents([0, 0], 0)).toEqual([0, 0]);
-        expect(toWholePercents([0, 5, 0], 5)).toEqual([0, 100, 0]);
     });
 });

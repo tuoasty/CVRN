@@ -81,8 +81,7 @@ describe("getBracketContestBoard", () => {
         const {stats} = result.value;
         expect(stats.groups.map((g) => g.label)).toEqual(["1st", "2nd", "3rd-4th"]);
         expect(stats.byPlacement[0].teams).toEqual([{teamId: "t1", count: 2}, {teamId: "t3", count: 1}]);
-        for (const row of stats.byTeam) {
-            expect(Object.values(row.counts).reduce((a, b) => a + b, row.noPick)).toBe(3);
-        }
+        expect(stats).not.toHaveProperty("byTeam");
+        expect(stats.byPlacement[1].teams.reduce((sum, t) => sum + t.count, 0)).toBe(3);
     });
 });
