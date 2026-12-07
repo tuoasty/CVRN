@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import type {DBClient} from "@/shared/types/db";
-import {findPublishedBracketContests} from "../bracketContests.repo";
+import {findPublishedBracketContests, rpcBracketContestEntrants} from "../bracketContests.repo";
 
 function stubClient(total: number) {
     const ranges: [number, number][] = [];
@@ -51,5 +51,22 @@ describe("findPublishedBracketContests", () => {
 
         expect(ranges).toHaveLength(2);
         expect(result.ok && result.value).toHaveLength(1000);
+    });
+});
+
+describe("rpcBracketContestEntrants", () => {
+    it("reads past the row cap", async () => {
+        const rows = Array.from({length: 1200}, (_, i) => ({entry_id: `e${i}`, display_name: "n"}));
+        const client = {
+            rpc: () => ({
+                order: () => ({
+                    range: (from: number, to: number) => Promise.resolve({data: rows.slice(from, to + 1), error: null}),
+                }),
+            }),
+        } as unknown as DBClient;
+
+        const result = await rpcBracketContestEntrants(client, "s1");
+
+        expect(result.ok && result.value).toHaveLength(1200);
     });
 });

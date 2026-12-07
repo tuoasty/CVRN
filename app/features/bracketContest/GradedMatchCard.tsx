@@ -11,6 +11,7 @@ type Props = {
     rows: [PickRow, PickRow];
     grade: NodeGrade;
     teamName: (teamId: string | null) => string;
+    own: boolean;
 };
 
 const BORDER: Record<NodeGrade["grade"], string> = {
@@ -38,7 +39,7 @@ export function gradeSubtitle(grade: NodeGrade, teamName: (teamId: string | null
     }
 }
 
-export function GradedMatchCard({matchCode, rows, grade, teamName}: Props) {
+export function GradedMatchCard({matchCode, rows, grade, teamName, own}: Props) {
     const subtitle = gradeSubtitle(grade, teamName);
     return (
         <div>
@@ -49,7 +50,7 @@ export function GradedMatchCard({matchCode, rows, grade, teamName}: Props) {
                 {rows.map((row, i) => (
                     <div key={i} className={cn(rowClass, i === 1 && "border-t border-border/60")}>
                         <RowBody row={row} />
-                        {row.state === "picked" && <span className="sr-only">Your pick</span>}
+                        {row.state === "picked" && <span className="sr-only">{own ? "Your pick" : "Picked"}</span>}
                     </div>
                 ))}
             </div>

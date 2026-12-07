@@ -88,6 +88,7 @@ export function useBracketContestBoard(seasonId: string, enabled: boolean) {
     const {data, error, isLoading, mutate} = useSWR<BracketContestBoard, BoardError>(
         enabled ? (['bracket-contest-board', seasonId] as const) : null,
         fetchBoard,
+        {revalidateOnFocus: true},
     );
     return {
         board: data ?? null,

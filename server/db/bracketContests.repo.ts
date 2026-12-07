@@ -128,13 +128,21 @@ export async function rpcBracketContestEntrants(
     supabase: DBClient,
     seasonId: string,
 ): Promise<Result<BracketContestEntrant[]>> {
-    const {data, error} = await supabase.rpc("bracket_contest_entrants", {p_season_id: seasonId});
-    if (error) return Err(serializeError(error, "DB_ERROR"));
-    return Ok((data ?? []).map((row) => ({
-        entryId: row.entry_id,
-        displayName: row.display_name ?? "Discord user",
-        username: row.username ?? null,
-        avatarUrl: row.avatar_url ?? null,
-        defaultAvatarIndex: row.default_avatar_index ?? 0,
-    })));
+    const entrants: BracketContestEntrant[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+        const {data, error} = await supabase
+            .rpc("bracket_contest_entrants", {p_season_id: seasonId})
+            .order("entry_id")
+            .range(from, from + PAGE_SIZE - 1);
+        if (error) return Err(serializeError(error, "DB_ERROR"));
+        const page = data ?? [];
+        entrants.push(...page.map((row) => ({
+            entryId: row.entry_id,
+            displayName: row.display_name ?? "Discord user",
+            username: row.username ?? null,
+            avatarUrl: row.avatar_url ?? null,
+            defaultAvatarIndex: row.default_avatar_index ?? 0,
+        })));
+        if (page.length < PAGE_SIZE) return Ok(entrants);
+    }
 }

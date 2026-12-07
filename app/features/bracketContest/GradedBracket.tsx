@@ -82,7 +82,7 @@ export function GradedBracket({entryId, brackets, matches, teams, own = false}: 
 
     if (isLoading || !entry) return <GradedSkeleton back={back} brackets={brackets} matches={matches} />;
 
-    return <GradedTree back={back} entry={entry} brackets={brackets} matches={matches} teams={teams} />;
+    return <GradedTree back={back} own={own} entry={entry} brackets={brackets} matches={matches} teams={teams} />;
 }
 
 function Stat({label, value, detail}: {label: string; value: string; detail: string}) {
@@ -95,9 +95,9 @@ function Stat({label, value, detail}: {label: string; value: string; detail: str
     );
 }
 
-type TreeProps = Omit<Props, "entryId"> & {back: React.ReactNode; entry: BracketContestEntry};
+type TreeProps = Omit<Props, "entryId"> & {back: React.ReactNode; own: boolean; entry: BracketContestEntry};
 
-function GradedTree({back, entry, brackets, matches, teams}: TreeProps) {
+function GradedTree({back, own, entry, brackets, matches, teams}: TreeProps) {
     const {row, entries} = entry;
     const graph = useMemo(() => buildPickGraph(brackets, matches), [brackets, matches]);
     const seeds = useMemo(() => entrySeeds(graph), [graph]);
@@ -138,6 +138,7 @@ function GradedTree({back, entry, brackets, matches, teams}: TreeProps) {
                 rows={[rowFor("home"), rowFor("away")]}
                 grade={grade}
                 teamName={teamName}
+                own={own}
             />
         );
     };
