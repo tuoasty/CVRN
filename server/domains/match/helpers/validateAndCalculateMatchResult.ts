@@ -2,8 +2,11 @@ import {Err, Ok, Result} from "@/shared/types/result";
 import {MatchResultInput, MatchContext, MatchResultOutput} from "../types";
 import {StandingMethod} from "@/shared/types/standing";
 import {
+    BONUS_CLOSE_WIN_POINTS,
+    BONUS_FORFEIT_WIN_POINTS,
+    BONUS_POINTS_PER_SET_LOST_MATCH,
+    BONUS_SWEEP_WIN_POINTS,
     differentialBonus,
-    FORFEIT_BONUS,
     FORFEIT_LVR,
     FORFEIT_POINTS_WITHOUT_BONUS,
     LVR_MAX_POINT_DIFF,
@@ -111,17 +114,10 @@ export function validateAndCalculateMatchResult(
                 awayTeamBonus = 0;
             } else {
 
-                if (input.forfeitingTeam === "home") {
-                    homeTeamPoints = 0;
-                    awayTeamPoints = WIN_POINTS + POINTS_PER_SET * awaySetsWon;
-                    homeTeamBonus = 0;
-                    awayTeamBonus = FORFEIT_BONUS;
-                } else {
-                    homeTeamPoints = WIN_POINTS + POINTS_PER_SET * homeSetsWon;
-                    awayTeamPoints = 0;
-                    homeTeamBonus = FORFEIT_BONUS;
-                    awayTeamBonus = 0;
-                }
+                homeTeamPoints = input.forfeitingTeam === "home" ? 0 : BONUS_FORFEIT_WIN_POINTS;
+                awayTeamPoints = input.forfeitingTeam === "home" ? BONUS_FORFEIT_WIN_POINTS : 0;
+                homeTeamBonus = 0;
+                awayTeamBonus = 0;
             }
         }
 
@@ -200,12 +196,15 @@ export function validateAndCalculateMatchResult(
                 homeTeamBonus = 0;
                 awayTeamBonus = 0;
             } else {
-
                 const winnerPointDiff = homeWon ? pointDiff : -pointDiff;
                 const bonus = differentialBonus(winnerPointDiff);
 
-                homeTeamPoints = POINTS_PER_SET * homeSetsWon + (homeWon ? WIN_POINTS : 0);
-                awayTeamPoints = POINTS_PER_SET * awaySetsWon + (homeWon ? 0 : WIN_POINTS);
+                const loserSets = homeWon ? awaySetsWon : homeSetsWon;
+                const winnerPoints = loserSets === 0 ? BONUS_SWEEP_WIN_POINTS : BONUS_CLOSE_WIN_POINTS;
+                const loserPoints = BONUS_POINTS_PER_SET_LOST_MATCH * loserSets;
+
+                homeTeamPoints = homeWon ? winnerPoints : loserPoints;
+                awayTeamPoints = homeWon ? loserPoints : winnerPoints;
                 homeTeamBonus = homeWon ? bonus : 0;
                 awayTeamBonus = homeWon ? 0 : bonus;
             }

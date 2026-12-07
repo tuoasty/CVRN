@@ -7,14 +7,18 @@ export const FORFEIT_LVR = {forfeiter: -10, opponent: 5} as const;
 
 export const WIN_POINTS = 2;
 export const POINTS_PER_SET = 0.5;
-export const FORFEIT_BONUS = 1;
 export const FORFEIT_POINTS_WITHOUT_BONUS = 1;
 
+export const BONUS_SWEEP_WIN_POINTS = 3;
+export const BONUS_CLOSE_WIN_POINTS = 2;
+export const BONUS_POINTS_PER_SET_LOST_MATCH = 0.5;
+export const BONUS_FORFEIT_WIN_POINTS = 1;
+
 export const DIFFERENTIAL_BONUS_TIERS: ReadonlyArray<{minDiff: number; bonus: number}> = [
-    {minDiff: 30, bonus: 5},
-    {minDiff: 25, bonus: 4},
-    {minDiff: 20, bonus: 3},
-    {minDiff: 15, bonus: 2},
+    {minDiff: 30, bonus: 3},
+    {minDiff: 25, bonus: 2.5},
+    {minDiff: 20, bonus: 2},
+    {minDiff: 15, bonus: 1.5},
     {minDiff: 10, bonus: 1},
     {minDiff: 5, bonus: 0.5},
 ];

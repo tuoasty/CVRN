@@ -18,9 +18,9 @@ describe("buildFaqItems", () => {
         const items = buildFaqItems({...base, method: "points"});
         expect(answer(items, "How is the table ranked?")).toBe("By wins. Teams level on wins are separated by points, then sets won, then fewest losses.");
         expect(answer(items, "How are points earned?")).toBe(
-            "A win is worth 2, plus 0.5 for every set won; a loss earns 0.5 per set won. The winner also gets a bonus by rally point margin: 5+ is 0.5, 10+ is 1, 15+ is 2, 20+ is 3, 25+ is 4, 30+ is 5. Pts includes the bonus.",
+            "A 2-0 win is worth 3, a 2-1 win 2, a 1-2 loss 0.5, a 0-2 loss 0. The winner also gets a bonus by rally point margin: 5+ is 0.5, 10+ is 1, 15+ is 1.5, 20+ is 2, 25+ is 2.5, 30+ is 3. Pts includes the bonus.",
         );
-        expect(answer(items, "How do forfeits count?")).toBe("Recorded as a straight-sets result, so they count in W, L and sets. The winner gets 3 points and a 1 point bonus.");
+        expect(answer(items, "How do forfeits count?")).toBe("Recorded as a straight-sets result, so they count in W, L and sets. The winner gets 1 point.");
     });
 
     it("mentions carried-over points only when a team has them", () => {

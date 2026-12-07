@@ -1,7 +1,10 @@
 import type {StandingsTableModel} from "../model/types";
 import {
+    BONUS_CLOSE_WIN_POINTS,
+    BONUS_FORFEIT_WIN_POINTS,
+    BONUS_POINTS_PER_SET_LOST_MATCH,
+    BONUS_SWEEP_WIN_POINTS,
     DIFFERENTIAL_BONUS_TIERS,
-    FORFEIT_BONUS,
     FORFEIT_LVR,
     FORFEIT_POINTS_WITHOUT_BONUS,
     LVR_MAX_POINT_DIFF,
@@ -22,7 +25,6 @@ type FaqInput = Pick<StandingsTableModel, "method" | "qualifiedTeams" | "playinT
 
 const RANKED = "How is the table ranked?";
 const FORFEIT_PREFIX = "Recorded as a straight-sets result, so they count in W, L and sets.";
-const SWEEP_SETS = 2;
 export const SPOTS_MAY_CHANGE = "The number of spots may change.";
 
 const pct = (weight: number) => `${Math.round(weight * 100)}%`;
@@ -45,7 +47,7 @@ function pointsItems(hasCarryInPoints: boolean): FaqItem[] {
         {question: RANKED, answer: "By wins. Teams level on wins are separated by points, then sets won, then fewest losses."},
         {
             question: "How are points earned?",
-            answer: `A win is worth ${WIN_POINTS}, plus ${POINTS_PER_SET} for every set won; a loss earns ${POINTS_PER_SET} per set won. The winner also gets a bonus by rally point margin: ${tiers}. Pts includes the bonus.${carry}`,
+            answer: `A 2-0 win is worth ${BONUS_SWEEP_WIN_POINTS}, a 2-1 win ${BONUS_CLOSE_WIN_POINTS}, a 1-2 loss ${BONUS_POINTS_PER_SET_LOST_MATCH}, a 0-2 loss 0. The winner also gets a bonus by rally point margin: ${tiers}. Pts includes the bonus.${carry}`,
         },
     ];
 }
@@ -64,7 +66,7 @@ function pointsWithoutBonusItems(): FaqItem[] {
 
 function forfeitAnswer(method: StandingsTableModel["method"]): string {
     if (method === "lvr") return `${FORFEIT_PREFIX} The forfeiting team loses ${Math.abs(FORFEIT_LVR.forfeiter)} LVR and the opponent gains ${FORFEIT_LVR.opponent}.`;
-    if (method === "points") return `${FORFEIT_PREFIX} The winner gets ${WIN_POINTS + SWEEP_SETS * POINTS_PER_SET} points and a ${FORFEIT_BONUS} point bonus.`;
+    if (method === "points") return `${FORFEIT_PREFIX} The winner gets ${plural(BONUS_FORFEIT_WIN_POINTS, "point")}.`;
     return `${FORFEIT_PREFIX} The winner gets ${plural(FORFEIT_POINTS_WITHOUT_BONUS, "point")}.`;
 }
 
