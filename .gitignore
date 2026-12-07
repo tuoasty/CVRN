@@ -57,4 +57,5 @@ CLAUDE.md
 
 *.sql
 !/supabase/migrations/*.sql
+!/supabase/seed-*.sql
 /.agents/
