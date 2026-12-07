@@ -2,13 +2,14 @@ import useSWR, {mutate as globalMutate} from 'swr';
 import {
     getBracketContestBoardAction,
     getBracketContestCountsAction,
+    getBracketContestEntryAction,
     getMyBracketContestAction,
     saveBracketContestAction,
     setBracketContestCloseAction,
 } from '@/app/actions/bracketContest.actions';
 import {Ok, Result} from '@/shared/types/result';
 import {SerializableError} from '@/server/utils/serializeableError';
-import type {BracketContestBoard, BracketContestCounts, MyBracketContest} from '@/server/domains/bracketContest';
+import type {BracketContestBoard, BracketContestCounts, BracketContestEntry, MyBracketContest} from '@/server/domains/bracketContest';
 import type {Picks} from '@/shared/bracketContest/pickGraph';
 
 export async function saveBracketContestClose(seasonId: string, closesAt: string | null): Promise<Result<true, SerializableError>> {
@@ -93,6 +94,31 @@ export function useBracketContestBoard(seasonId: string, enabled: boolean) {
         isLoading: enabled && isLoading,
         notClosed: error?.code === 'CONFLICT',
         error: error && error.code !== 'CONFLICT' ? error.message : null,
+        retry: () => void mutate(),
+    };
+}
+
+async function fetchEntry([, seasonId, entryId]: readonly [string, string, string]): Promise<BracketContestEntry> {
+    const result = await getBracketContestEntryAction({seasonId, entryId});
+    if (!result.ok) throw new BoardError(result.error.message, result.error.code);
+    return result.value;
+}
+
+export function useBracketContestEntry(seasonId: string, entryId: string) {
+    const {data, error, isLoading, mutate} = useSWR<BracketContestEntry, BoardError>(
+        ['bracket-contest-entry', seasonId, entryId] as const,
+        fetchEntry,
+        {shouldRetryOnError: false, revalidateOnFocus: false, revalidateOnReconnect: false},
+    );
+    const code = error?.code;
+    const notClosed = code === 'CONFLICT';
+    const notPublic = code === 'NOT_FOUND';
+    return {
+        entry: notClosed || notPublic ? null : data ?? null,
+        isLoading,
+        notClosed,
+        notPublic,
+        error: error && !notClosed && !notPublic ? error.message : null,
         retry: () => void mutate(),
     };
 }

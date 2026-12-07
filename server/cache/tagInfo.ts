@@ -24,14 +24,14 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Matches",
         description:
             "Match lists, schedules, match detail pages, box scores, standings and playoff rounds. Widest blast radius.",
-        readCount: 22,
-        affects: "Matches, match detail, standings, playoffs, home, bracket contest leaderboard",
+        readCount: 23,
+        affects: "Matches, match detail, standings, playoffs, home, bracket contest leaderboard and brackets",
     },
     [CACHE_TAGS.playoffs]: {
         label: "Playoffs",
         description: "Playoff bracket structure, rounds and advancement.",
-        readCount: 8,
-        affects: "Playoffs page, matches playoff tab, bracket contest leaderboard",
+        readCount: 9,
+        affects: "Playoffs page, matches playoff tab, bracket contest leaderboard and brackets",
     },
     [CACHE_TAGS.teams]: {
         label: "Teams",

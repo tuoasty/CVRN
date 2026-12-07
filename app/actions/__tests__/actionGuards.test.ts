@@ -59,6 +59,7 @@ const PUBLIC_ACTIONS = new Set([
     "getAllRegionsAction",
     "getStandingsAction",
     "getBracketContestBoardAction",
+    "getBracketContestEntryAction",
 ]);
 
 const PLAYER_ACTIONS = new Set([

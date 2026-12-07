@@ -75,6 +75,13 @@ export type BracketContestEntrant = {
     defaultAvatarIndex: number;
 };
 
+function toPublished(row: {id: string; bracket_contest_picks: {playoff_bracket_id: string; team_id: string}[]}): PublishedBracketContest {
+    return {
+        id: row.id,
+        picks: Object.fromEntries(row.bracket_contest_picks.map((p) => [p.playoff_bracket_id, p.team_id])),
+    };
+}
+
 export async function rpcBracketContestStatus(supabase: DBClient, seasonId: string): Promise<Result<string | null>> {
     const {data, error} = await supabase.rpc("bracket_contest_status", {p_season_id: seasonId});
     if (error) return Err(serializeError(error, "DB_ERROR"));
@@ -96,14 +103,25 @@ export async function findPublishedBracketContests(
             .range(from, from + PAGE_SIZE - 1);
         if (error) return Err(serializeError(error, "DB_ERROR"));
         const page = data ?? [];
-        for (const row of page) {
-            entries.push({
-                id: row.id,
-                picks: Object.fromEntries(row.bracket_contest_picks.map((p) => [p.playoff_bracket_id, p.team_id])),
-            });
-        }
+        entries.push(...page.map(toPublished));
         if (page.length < PAGE_SIZE) return Ok(entries);
     }
+}
+
+export async function findPublishedBracketContest(
+    supabase: DBClient,
+    seasonId: string,
+    entryId: string,
+): Promise<Result<PublishedBracketContest | null>> {
+    const {data, error} = await supabase
+        .from("bracket_contests")
+        .select("id, bracket_contest_picks(playoff_bracket_id, team_id)")
+        .eq("season_id", seasonId)
+        .eq("status", "published")
+        .eq("id", entryId)
+        .maybeSingle();
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    return Ok(data ? toPublished(data) : null);
 }
 
 export async function rpcBracketContestEntrants(

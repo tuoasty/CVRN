@@ -122,12 +122,12 @@ type ConnectorLine = {
     isSettled: boolean;
 };
 
-function computeBandLayout<T extends PlayoffBracket>(rounds: RoundData<T>[], yOffset: number, isSettled: (bracket: T) => boolean) {
+function computeBandLayout<T extends PlayoffBracket>(rounds: RoundData<T>[], yOffset: number, isSettled: (bracket: T) => boolean, matchHeight: number) {
     const positions = new Map<string, { x: number; y: number }>();
     const lines: ConnectorLine[] = [];
     if (rounds.length === 0) return { positions, lines, maxBottom: yOffset };
 
-    const BASE_PITCH = MATCH_HEIGHT + VERTICAL_SPACING_BASE;
+    const BASE_PITCH = matchHeight + VERTICAL_SPACING_BASE;
 
     const baseRoundIndex =
         rounds[0]?.type === "play_in" && rounds.length > 1 ? 1 : 0;
@@ -206,7 +206,7 @@ function computeBandLayout<T extends PlayoffBracket>(rounds: RoundData<T>[], yOf
 
     let maxBottom = yOffset;
     positions.forEach((pos) => {
-        const bottom = pos.y + MATCH_HEIGHT;
+        const bottom = pos.y + matchHeight;
         if (bottom > maxBottom) maxBottom = bottom;
     });
 
@@ -217,19 +217,21 @@ type BracketCanvasProps<T extends PlayoffBracket> = {
     brackets: T[];
     renderMatch: (bracket: T) => ReactNode;
     isSettled: (bracket: T) => boolean;
+    footerHeight?: number;
 };
 
-export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, isSettled}: BracketCanvasProps<T>) {
+export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, isSettled, footerHeight = 0}: BracketCanvasProps<T>) {
+    const matchHeight = MATCH_HEIGHT + footerHeight;
     const containerRef = useRef<HTMLDivElement>(null);
 
     const {upperRounds, lowerRounds, thirdPlaceMatch} = useMemo(() => groupBracketRounds(brackets), [brackets]);
 
     const {matchPositions, connectorLines, thirdPlacePosition, lowerBandTop} = useMemo(() => {
-        const upper = computeBandLayout(upperRounds, 0, isSettled);
+        const upper = computeBandLayout(upperRounds, 0, isSettled, matchHeight);
 
         const bandTop = lowerRounds.length > 0 ? upper.maxBottom + BAND_GAP : 0;
         const lower = lowerRounds.length > 0
-            ? computeBandLayout(lowerRounds, bandTop, isSettled)
+            ? computeBandLayout(lowerRounds, bandTop, isSettled, matchHeight)
             : {positions: new Map<string, {x: number; y: number}>(), lines: [] as ConnectorLine[], maxBottom: bandTop};
 
         const positions = new Map<string, {x: number; y: number}>([...upper.positions, ...lower.positions]);
@@ -251,7 +253,7 @@ export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, 
                     if (lowerSemifinalPos) {
                         thirdPlacePos = {
                             x: finalPos.x,
-                            y: lowerSemifinalPos.y + MATCH_HEIGHT + 80,
+                            y: lowerSemifinalPos.y + matchHeight + 80,
                         };
                     }
                 }
@@ -264,19 +266,19 @@ export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, 
             thirdPlacePosition: thirdPlacePos,
             lowerBandTop: lowerRounds.length > 0 ? bandTop : null,
         };
-    }, [upperRounds, lowerRounds, thirdPlaceMatch, isSettled]);
+    }, [upperRounds, lowerRounds, thirdPlaceMatch, isSettled, matchHeight]);
 
     const {totalHeight, totalWidth} = useMemo(() => {
         if (upperRounds.length === 0 && lowerRounds.length === 0) return {totalHeight: 0, totalWidth: 0};
 
         let maxY = 0;
         matchPositions.forEach((pos) => {
-            const bottomY = pos.y + MATCH_HEIGHT;
+            const bottomY = pos.y + matchHeight;
             if (bottomY > maxY) maxY = bottomY;
         });
 
         if (thirdPlacePosition) {
-            const thirdPlaceBottom = thirdPlacePosition.y + MATCH_HEIGHT;
+            const thirdPlaceBottom = thirdPlacePosition.y + matchHeight;
             if (thirdPlaceBottom > maxY) maxY = thirdPlaceBottom;
         }
 
@@ -285,7 +287,7 @@ export function BracketCanvas<T extends PlayoffBracket>({brackets, renderMatch, 
         const width = columns * (MATCH_WIDTH + ROUND_GAP);
 
         return {totalHeight: height, totalWidth: width};
-    }, [upperRounds, lowerRounds, matchPositions, thirdPlacePosition]);
+    }, [upperRounds, lowerRounds, matchPositions, thirdPlacePosition, matchHeight]);
 
     const [isFullscreen, setIsFullscreen] = useState(false);
 

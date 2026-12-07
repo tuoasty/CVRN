@@ -6,6 +6,13 @@ import {cn} from "@/lib/utils";
 import {DefaultTeamLogo} from "@/app/components/ui/DefaultTeamLogo";
 import {getLogoClassName} from "@/app/lib/logoClass";
 import {Skeleton} from "@/app/components/ui/skeleton";
+import type {PickGraph, SlotSource} from "@/shared/bracketContest/pickGraph";
+
+export function sourceLabel(graph: PickGraph, source: SlotSource): string {
+    if (source.kind === "entry") return "TBD";
+    const code = graph.nodes.get(source.from)?.matchCode ?? "";
+    return `${source.result === "winner" ? "Winner" : "Loser"} of ${code}`;
+}
 
 export type PickRowState = "pending" | "open" | "picked" | "out";
 
@@ -25,7 +32,7 @@ type Props = {
     onPick: (teamId: string) => void;
 };
 
-function RowBody({row}: {row: PickRow}) {
+export function RowBody({row}: {row: PickRow}) {
     const out = row.state === "out";
     return (
         <>
@@ -57,7 +64,7 @@ function RowBody({row}: {row: PickRow}) {
     );
 }
 
-const rowClass = "grid h-[46px] w-full grid-cols-[1rem_28px_minmax(0,1fr)] items-center gap-2.5 px-3";
+export const rowClass = "grid h-[46px] w-full grid-cols-[1rem_28px_minmax(0,1fr)] items-center gap-2.5 px-3";
 
 export function PickMatchCard({matchCode, rows, note, onPick}: Props) {
     return (
@@ -98,7 +105,7 @@ export function PickMatchCard({matchCode, rows, note, onPick}: Props) {
     );
 }
 
-export function PickMatchCardSkeleton({matchCode}: {matchCode: string}) {
+export function PickMatchCardSkeleton({matchCode, footer = false}: {matchCode: string; footer?: boolean}) {
     return (
         <div>
             <div className="mb-1.5 flex h-4 items-center text-xs leading-4">
@@ -113,6 +120,7 @@ export function PickMatchCardSkeleton({matchCode}: {matchCode: string}) {
                     </div>
                 ))}
             </div>
+            {footer && <Skeleton className="mt-1 h-4 w-20" />}
         </div>
     );
 }

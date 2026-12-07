@@ -13,6 +13,11 @@ export const GetBracketContestBoardSchema = z.object({
     seasonId: z.uuid(),
 });
 
+export const GetBracketContestEntrySchema = z.object({
+    seasonId: z.uuid(),
+    entryId: z.uuid(),
+});
+
 export const GetBracketContestCountsSchema = z.object({
     seasonId: z.uuid(),
 });

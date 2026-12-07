@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import {usePathname, useRouter} from "next/navigation";
+import {ChevronRight} from "lucide-react";
 import {cn} from "@/lib/utils";
 import {Button} from "@/app/components/ui/button";
 import {Skeleton} from "@/app/components/ui/skeleton";
@@ -13,7 +16,7 @@ const NUM = "text-center font-mono tabular-nums";
 const SKELETON_ROWS = 6;
 
 function percent(row: BracketContestBoardRow): string {
-    if (row.decided === 0) return "-";
+    if (row.decided === 0) return "–";
     return `${Math.round((row.correct / row.decided) * 100)}%`;
 }
 
@@ -24,29 +27,38 @@ function HeaderRow() {
             <th scope="col" className={cn(CELL, HEAD, "text-left")}>Player</th>
             <th scope="col" className={cn(CELL, HEAD, "text-center")}>Points</th>
             <th scope="col" className={cn(CELL, HEAD, "text-center")} title="Correct picks out of matches decided so far">Correct</th>
+            <th aria-hidden className="w-3 p-0" />
         </tr>
     );
 }
 
-function BoardRow({row, own}: {row: BracketContestBoardRow; own: boolean}) {
+function BoardRow({row, own, href}: {row: BracketContestBoardRow; own: boolean; href: string}) {
+    const router = useRouter();
     return (
-        <tr className="transition-colors duration-150 hover:bg-muted/30 motion-reduce:transition-none">
+        <tr
+            onClick={(event) => {
+                if (!(event.target as Element).closest("a")) router.push(href);
+            }}
+            className="group cursor-pointer transition-colors duration-150 hover:bg-muted/30 motion-reduce:transition-none">
             <td className={cn(CELL, "font-mono tabular-nums text-muted-foreground")}>{row.rank}</td>
             <td className={cn(CELL, "w-full max-w-0")}>
-                <span className="flex min-w-0 items-center gap-2 sm:gap-3">
+                <Link href={href} className="-my-3 flex min-h-11 min-w-0 items-center gap-2 py-3 sm:gap-3">
                     <ProfileAvatar avatarUrl={row.avatarUrl} defaultAvatarIndex={row.defaultAvatarIndex} />
                     <span className="flex min-w-0 flex-col">
-                        <span className={cn("truncate", own ? "font-semibold text-foreground underline decoration-2 underline-offset-4" : "font-medium")}>
+                        <span className={cn("truncate font-semibold text-foreground underline-offset-4", own ? "underline decoration-2" : "decoration-muted-foreground group-hover:underline")}>
                             {row.displayName}
                         </span>
                         {row.username && <span className="truncate text-xs text-muted-foreground">@{row.username}</span>}
                     </span>
-                </span>
+                </Link>
             </td>
             <td className={cn(CELL, NUM, "font-semibold")}>{row.points}</td>
             <td className={cn(CELL, NUM, "whitespace-nowrap")}>
                 {percent(row)}
                 <span className="ml-2 hidden text-muted-foreground sm:inline">{row.correct}/{row.decided}</span>
+            </td>
+            <td className="p-0">
+                <ChevronRight aria-hidden className="size-3 text-muted-foreground" />
             </td>
         </tr>
     );
@@ -73,6 +85,7 @@ function BoardSkeleton() {
                             </td>
                             <td className={CELL}><Skeleton className="mx-auto h-4 w-10" /></td>
                             <td className={CELL}><Skeleton className="mx-auto h-4 w-10" /></td>
+                            <td className="w-3 p-0" />
                         </tr>
                     ))}
                 </tbody>
@@ -83,6 +96,7 @@ function BoardSkeleton() {
 
 export function BracketContestBoard({seasonId, ownEntryId}: {seasonId: string; ownEntryId: string | null}) {
     const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
+    const pathname = usePathname();
 
     if (notClosed) {
         return <p className="py-10 text-center text-sm text-muted-foreground">The leaderboard shows once the contest closes.</p>;
@@ -120,7 +134,7 @@ export function BracketContestBoard({seasonId, ownEntryId}: {seasonId: string; o
                 <thead><HeaderRow /></thead>
                 <tbody>
                     {board.rows.map((row) => (
-                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} />
+                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} href={`${pathname}/${row.entryId}`} />
                     ))}
                 </tbody>
             </table>

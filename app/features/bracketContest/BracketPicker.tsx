@@ -2,7 +2,7 @@
 
 import {useCallback, useEffect, useMemo, useState} from "react";
 import Link from "next/link";
-import {useRouter} from "next/navigation";
+import {usePathname, useRouter} from "next/navigation";
 import type {Match, PlayoffBracket} from "@/shared/types/db";
 import type {TeamWithRegion} from "@/server/domains/team";
 import {useSeasonContext} from "@/app/(public)/[region]/[season]/context";
@@ -33,14 +33,13 @@ import {
     prunePicks,
     requiredNodeIds,
     resolveSlots,
-    type SlotSource,
     validatePicks,
 } from "@/shared/bracketContest/pickGraph";
 import {toast} from "@/app/utils/toast";
 import {errorCodeToUserMessage} from "@/app/lib/errorMessages";
 import {clientLogger} from "@/app/utils/clientLogger";
 import {MAX_TIMEOUT_MS} from "./formatContestTime";
-import {PickMatchCard, PickMatchCardSkeleton, type PickRow} from "./PickMatchCard";
+import {PickMatchCard, PickMatchCardSkeleton, sourceLabel, type PickRow} from "./PickMatchCard";
 import {PickRounds} from "./PickRounds";
 import {BracketContestBoard} from "./BracketContestBoard";
 
@@ -64,12 +63,6 @@ function joinCodes(codes: string[]): string {
 function samePicks(a: Picks, b: Picks): boolean {
     const keys = Object.keys(a);
     return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
-}
-
-function sourceLabel(graph: PickGraph, source: SlotSource): string {
-    if (source.kind === "entry") return "TBD";
-    const code = graph.nodes.get(source.from)?.matchCode ?? "";
-    return `${source.result === "winner" ? "Winner" : "Loser"} of ${code}`;
 }
 
 function useContestStatus(playoffStarted: boolean, closesAt: string | null): [BracketContestStatus | null, () => void] {
@@ -98,6 +91,7 @@ function useContestStatus(playoffStarted: boolean, closesAt: string | null): [Br
 export function BracketPicker({brackets, matches, teams}: Props) {
     const {season} = useSeasonContext();
     const router = useRouter();
+    const pathname = usePathname();
     const account = useAccount();
     const [status, markClosed] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
     const signedIn = !!account;
@@ -236,9 +230,17 @@ export function BracketPicker({brackets, matches, teams}: Props) {
             <div className="page-wide space-y-6 py-6">
                 <div className="space-y-4">
                     <Header />
-                    <p className="flex min-h-10 items-center text-sm text-muted-foreground">
-                        The bracket contest is closed.
-                        {signedIn && loaded && !published && " You did not enter."}
+                    <p className="flex min-h-10 flex-wrap items-center gap-x-1.5 text-sm text-muted-foreground">
+                        <span>The bracket contest is closed.</span>
+                        {signedIn && loaded && !published && <span>You did not enter.</span>}
+                        {published && entry && (
+                            <Link
+                                href={`${pathname}/${entry.id}`}
+                                className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 hover:decoration-2 md:min-h-0"
+                            >
+                                View your bracket
+                            </Link>
+                        )}
                     </p>
                 </div>
                 <BracketContestBoard seasonId={season.id} ownEntryId={published && entry ? entry.id : null} />
