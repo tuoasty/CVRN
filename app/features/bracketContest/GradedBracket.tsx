@@ -40,14 +40,14 @@ export function OwnGradedSkeleton({brackets, matches}: {brackets: PlayoffBracket
     return <GradedSkeleton back={<OwnActions />} brackets={brackets} matches={matches} />;
 }
 
-export function GradedBracket({entryId, brackets, matches, teams, own = false}: Props & {own?: boolean}) {
+export function GradedBracket({entryId, brackets, matches, teams, own = false, adminHref}: Props & {own?: boolean; adminHref?: string}) {
     const {season, region} = useSeasonContext();
-    const {entry, isLoading, notClosed, notPublic, error, retry} = useBracketContestEntry(season.id, entryId);
+    const {entry, isLoading, notClosed, notPublic, error, retry} = useBracketContestEntry(season.id, entryId, !!adminHref);
     const contestHref = `/${region.code.toLowerCase()}/${season.slug}/bracket`;
 
     const back = own ? <OwnActions /> : (
         <Link
-            href={notClosed ? contestHref : `${contestHref}/leaderboard`}
+            href={adminHref ?? (notClosed ? contestHref : `${contestHref}/leaderboard`)}
             className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:min-h-6"
         >
             <ChevronLeft aria-hidden className="size-3" />

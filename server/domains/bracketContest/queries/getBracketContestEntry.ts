@@ -15,11 +15,14 @@ export async function getBracketContestEntry(
     supabase: DBClient,
     seasonId: string,
     entryId: string,
+    {beforeClose = false}: {beforeClose?: boolean} = {},
 ): Promise<Result<PublishedBracketContest | null>> {
     try {
-        const status = await rpcBracketContestStatus(supabase, seasonId);
-        if (!status.ok) return status;
-        if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        if (!beforeClose) {
+            const status = await rpcBracketContestStatus(supabase, seasonId);
+            if (!status.ok) return status;
+            if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        }
         const entry = await findPublishedBracketContest(supabase, seasonId, entryId);
         if (!entry.ok) return entry;
         return Ok(entry.value);

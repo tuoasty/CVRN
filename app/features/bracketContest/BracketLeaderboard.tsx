@@ -10,7 +10,7 @@ import {BoardSummary, BracketContestBoard} from "./BracketContestBoard";
 import {parsePageParam} from "./boardPaging";
 import {MyBracketButton} from "./MyBracketButton";
 
-function showPage(page: number) {
+export function showPage(page: number) {
     const params = new URLSearchParams(window.location.search);
     if (page <= 1) params.delete("page");
     else params.set("page", String(page));

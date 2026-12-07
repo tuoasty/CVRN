@@ -280,10 +280,11 @@ type BoardProps = {
     teams: TeamWithRegion[];
     ownEntryId: string | null;
     entryBaseHref: string;
+    admin?: boolean;
 };
 
-export function BracketContestBoard({seasonId, page, onPageChange, teams, ownEntryId, entryBaseHref}: BoardProps) {
-    const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
+export function BracketContestBoard({seasonId, page, onPageChange, teams, ownEntryId, entryBaseHref, admin = false}: BoardProps) {
+    const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true, admin);
     const teamsById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
     const [query, setQuery] = useState("");
 

@@ -64,6 +64,7 @@ export async function countBracketContestsBySeasonId(
 }
 
 const PAGE_SIZE = 1000;
+const ID_CHUNK = 200;
 
 export type PublishedBracketContest = {id: string; picks: Record<string, string>};
 
@@ -145,4 +146,46 @@ export async function rpcBracketContestEntrants(
         })));
         if (page.length < PAGE_SIZE) return Ok(entrants);
     }
+}
+
+export async function findBracketContestEntrantsAsAdmin(
+    admin: DBClient,
+    seasonId: string,
+): Promise<Result<BracketContestEntrant[]>> {
+    const contests: {id: string; user_id: string}[] = [];
+    for (let from = 0; ; from += PAGE_SIZE) {
+        const {data, error} = await admin
+            .from("bracket_contests")
+            .select("id, user_id")
+            .eq("season_id", seasonId)
+            .eq("status", "published")
+            .order("id")
+            .range(from, from + PAGE_SIZE - 1);
+        if (error) return Err(serializeError(error, "DB_ERROR"));
+        contests.push(...(data ?? []));
+        if ((data ?? []).length < PAGE_SIZE) break;
+    }
+
+    const entrants: BracketContestEntrant[] = [];
+    for (let from = 0; from < contests.length; from += ID_CHUNK) {
+        const chunk = contests.slice(from, from + ID_CHUNK);
+        const {data, error} = await admin
+            .from("user_accounts")
+            .select("user_id, discord_user_id, discord_display_name, discord_username, discord_avatar_url")
+            .in("user_id", chunk.map((c) => c.user_id));
+        if (error) return Err(serializeError(error, "DB_ERROR"));
+        const accounts = new Map((data ?? []).map((a) => [a.user_id, a]));
+        entrants.push(...chunk.flatMap((contest) => {
+            const account = accounts.get(contest.user_id);
+            if (!account) return [];
+            return [{
+                entryId: contest.id,
+                displayName: account.discord_display_name ?? account.discord_username ?? "Discord user",
+                username: account.discord_username,
+                avatarUrl: account.discord_avatar_url,
+                defaultAvatarIndex: Number((BigInt(account.discord_user_id) >> BigInt(22)) % BigInt(6)),
+            }];
+        }));
+    }
+    return Ok(entrants);
 }

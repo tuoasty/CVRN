@@ -1,5 +1,7 @@
 import useSWR, {mutate as globalMutate} from 'swr';
 import {
+    getAdminBracketContestBoardAction,
+    getAdminBracketContestEntryAction,
     getBracketContestBoardAction,
     getBracketContestCountsAction,
     getBracketContestEntryAction,
@@ -78,15 +80,16 @@ class BoardError extends Error {
     }
 }
 
-async function fetchBoard([, seasonId]: readonly [string, string]): Promise<BracketContestBoard> {
-    const result = await getBracketContestBoardAction({seasonId});
+async function fetchBoard([key, seasonId]: readonly [string, string]): Promise<BracketContestBoard> {
+    const action = key === 'admin-bracket-contest-board' ? getAdminBracketContestBoardAction : getBracketContestBoardAction;
+    const result = await action({seasonId});
     if (!result.ok) throw new BoardError(result.error.message, result.error.code);
     return result.value;
 }
 
-export function useBracketContestBoard(seasonId: string, enabled: boolean) {
+export function useBracketContestBoard(seasonId: string, enabled: boolean, admin = false) {
     const {data, error, isLoading, mutate} = useSWR<BracketContestBoard, BoardError>(
-        enabled ? (['bracket-contest-board', seasonId] as const) : null,
+        enabled ? ([admin ? 'admin-bracket-contest-board' : 'bracket-contest-board', seasonId] as const) : null,
         fetchBoard,
         {revalidateOnFocus: true},
     );
@@ -99,15 +102,16 @@ export function useBracketContestBoard(seasonId: string, enabled: boolean) {
     };
 }
 
-async function fetchEntry([, seasonId, entryId]: readonly [string, string, string]): Promise<BracketContestEntry> {
-    const result = await getBracketContestEntryAction({seasonId, entryId});
+async function fetchEntry([key, seasonId, entryId]: readonly [string, string, string]): Promise<BracketContestEntry> {
+    const action = key === 'admin-bracket-contest-entry' ? getAdminBracketContestEntryAction : getBracketContestEntryAction;
+    const result = await action({seasonId, entryId});
     if (!result.ok) throw new BoardError(result.error.message, result.error.code);
     return result.value;
 }
 
-export function useBracketContestEntry(seasonId: string, entryId: string) {
+export function useBracketContestEntry(seasonId: string, entryId: string, admin = false) {
     const {data, error, isLoading, mutate} = useSWR<BracketContestEntry, BoardError>(
-        ['bracket-contest-entry', seasonId, entryId] as const,
+        [admin ? 'admin-bracket-contest-entry' : 'bracket-contest-entry', seasonId, entryId] as const,
         fetchEntry,
         {shouldRetryOnError: false, revalidateOnFocus: false, revalidateOnReconnect: false},
     );

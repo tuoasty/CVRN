@@ -1,6 +1,7 @@
 "use client";
 
 import {useEffect, useState} from "react";
+import Link from "next/link";
 import type {Match} from "@/shared/types/db";
 import {getBracketContestStatus, type BracketContestSeason} from "@/shared/bracketContest/status";
 import {saveBracketContestClose} from "@/app/hooks/useBracketContest";
@@ -99,6 +100,12 @@ export function BracketContestControl({seasonId, season, playoffMatches}: Props)
     return (
         <section className="mb-8 space-y-3" aria-labelledby="bracket-contest-heading">
             <h2 id="bracket-contest-heading" className="text-sm font-semibold">Bracket contest</h2>
+
+            {season.playoff_started && (
+                <Link href="/admin/playoffs/leaderboard" className="inline-block text-sm underline underline-offset-4">
+                    Leaderboard
+                </Link>
+            )}
 
             {!season.playoff_started && (
                 <p className="text-sm text-muted-foreground">Generate the playoff bracket to set a contest close time.</p>

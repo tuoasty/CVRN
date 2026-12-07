@@ -5,6 +5,7 @@ import {logger} from "@/server/utils/logger";
 import {findPlayoffBracketsBySeasonId} from "@/server/db/playoff.repo";
 import {findPlayoffMatchesFullBySeason} from "@/server/db/matches.repo";
 import {
+    findBracketContestEntrantsAsAdmin,
     findPublishedBracketContests,
     rpcBracketContestEntrants,
     rpcBracketContestStatus,
@@ -16,17 +17,25 @@ import type {BracketContestBoard} from "../types";
 
 export const BRACKET_CONTEST_NOT_CLOSED = "The bracket contest has not closed.";
 
-export async function getBracketContestBoard(supabase: DBClient, seasonId: string): Promise<Result<BracketContestBoard>> {
+export async function getBracketContestBoard(
+    supabase: DBClient,
+    seasonId: string,
+    {beforeClose = false}: {beforeClose?: boolean} = {},
+): Promise<Result<BracketContestBoard>> {
     try {
-        const status = await rpcBracketContestStatus(supabase, seasonId);
-        if (!status.ok) return status;
-        if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        if (!beforeClose) {
+            const status = await rpcBracketContestStatus(supabase, seasonId);
+            if (!status.ok) return status;
+            if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        }
 
         const [brackets, matches, entries, entrants] = await Promise.all([
             findPlayoffBracketsBySeasonId(supabase, seasonId),
             findPlayoffMatchesFullBySeason(supabase, seasonId),
             findPublishedBracketContests(supabase, seasonId),
-            rpcBracketContestEntrants(supabase, seasonId),
+            beforeClose
+                ? findBracketContestEntrantsAsAdmin(supabase, seasonId)
+                : rpcBracketContestEntrants(supabase, seasonId),
         ]);
         if (!brackets.ok) return brackets;
         if (!matches.ok) return matches;

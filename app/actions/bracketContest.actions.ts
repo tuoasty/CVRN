@@ -14,7 +14,9 @@ import {
     type BracketContestEntry,
     GetBracketContestEntrySchema,
     GetBracketContestBoardSchema,
+    getBracketContestBoard,
     getBracketContestCounts,
+    getBracketContestEntry,
     GetBracketContestCountsSchema,
     getMyBracketContest,
     GetMyBracketContestSchema,
@@ -107,4 +109,34 @@ export async function getBracketContestEntryAction(input: unknown): Promise<Resu
     } catch (error) {
         return Err(serializeError(error));
     }
+}
+
+export async function getAdminBracketContestBoardAction(input: unknown): Promise<Result<BracketContestBoard>> {
+    const parsed = GetBracketContestBoardSchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    const supabase = await createServerSupabase();
+    const guard = await requireGroups(supabase, ["admin"]);
+    if (!guard.ok) return guard;
+
+    return getBracketContestBoard(getSupabaseAdmin() as unknown as DBClient, parsed.data.seasonId, {beforeClose: true});
+}
+
+export async function getAdminBracketContestEntryAction(input: unknown): Promise<Result<BracketContestEntry>> {
+    const parsed = GetBracketContestEntrySchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+    const {seasonId, entryId} = parsed.data;
+
+    const supabase = await createServerSupabase();
+    const guard = await requireGroups(supabase, ["admin"]);
+    if (!guard.ok) return guard;
+
+    const admin = getSupabaseAdmin() as unknown as DBClient;
+    const board = await getBracketContestBoard(admin, seasonId, {beforeClose: true});
+    if (!board.ok) return board;
+    const entry = await getBracketContestEntry(admin, seasonId, entryId, {beforeClose: true});
+    if (!entry.ok) return entry;
+    const row = board.value.rows.find((r) => r.entryId === entryId);
+    if (!row || !entry.value) return Err(createError(BRACKET_NOT_PUBLIC, "NOT_FOUND", 404));
+    return Ok({row, entries: board.value.rows.length, picks: entry.value.picks});
 }
