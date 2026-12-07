@@ -36,7 +36,7 @@ describe("getBracketContestEntryAction", () => {
     beforeEach(() => {
         vi.clearAllMocks();
         mocks.getBracketContestWindow.mockResolvedValue(Ok("closed"));
-        mocks.getCachedBracketContestBoard.mockResolvedValue({max: 100, nodeCount: 3, rows: [row]});
+        mocks.getCachedBracketContestBoard.mockResolvedValue({max: 100, nodeCount: 3, rows: [row], stats: {groups: [], byPlacement: [], byTeam: []}});
         mocks.getCachedBracketContestEntry.mockResolvedValue({id: entryId, picks: {b1: "t1"}});
     });
 

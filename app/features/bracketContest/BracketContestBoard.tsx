@@ -8,6 +8,9 @@ import {Button} from "@/app/components/ui/button";
 import {Skeleton} from "@/app/components/ui/skeleton";
 import {useBracketContestBoard} from "@/app/hooks/useBracketContest";
 import type {BracketContestBoardRow} from "@/server/domains/bracketContest";
+import type {TeamWithRegion} from "@/server/domains/team";
+import {PredictionsByPlacement, PredictionsByPlacementSkeleton} from "./PredictionsByPlacement";
+import {PredictionsByTeam, PredictionsByTeamSkeleton} from "./PredictionsByTeam";
 import {ProfileAvatar} from "./ProfileAvatar";
 
 const CELL = "px-2 py-3 sm:px-4";
@@ -67,8 +70,7 @@ function BoardRow({row, own, href}: {row: BracketContestBoardRow; own: boolean; 
 export function BoardSkeleton() {
     return (
         <div aria-busy="true">
-            <Skeleton className="h-5 w-48" />
-            <table className="mt-4 w-full border-collapse text-sm">
+            <table className="w-full border-collapse text-sm">
                 <thead><HeaderRow /></thead>
                 <tbody>
                     {Array.from({length: SKELETON_ROWS}, (_, i) => (
@@ -94,9 +96,23 @@ export function BoardSkeleton() {
     );
 }
 
-type BoardProps = {seasonId: string; ownEntryId: string | null; entryBaseHref: string};
+export type BoardView = "points" | "placement" | "team";
 
-export function BracketContestBoard({seasonId, ownEntryId, entryBaseHref}: BoardProps) {
+const SKELETONS = {
+    points: BoardSkeleton,
+    placement: PredictionsByPlacementSkeleton,
+    team: PredictionsByTeamSkeleton,
+};
+
+type BoardProps = {
+    seasonId: string;
+    view: BoardView;
+    teams: TeamWithRegion[];
+    ownEntryId: string | null;
+    entryBaseHref: string;
+};
+
+export function BracketContestBoard({seasonId, view, teams, ownEntryId, entryBaseHref}: BoardProps) {
     const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
 
     if (notClosed) {
@@ -112,33 +128,46 @@ export function BracketContestBoard({seasonId, ownEntryId, entryBaseHref}: Board
         );
     }
 
-    if (isLoading || !board) return <BoardSkeleton />;
+    if (isLoading || !board) {
+        const ViewSkeleton = SKELETONS[view];
+        return <ViewSkeleton />;
+    }
 
     if (board.rows.length === 0) {
         return <p className="py-10 text-center text-sm text-muted-foreground">No published brackets.</p>;
     }
 
-    const started = board.rows.some((row) => row.decided > 0);
-    const entries = board.rows.length;
+    if (view !== "points") {
+        const Predictions = view === "placement" ? PredictionsByPlacement : PredictionsByTeam;
+        return <Predictions stats={board.stats} entries={board.rows.length} teamsById={new Map(teams.map((t) => [t.id, t]))} />;
+    }
 
     return (
-        <div>
-            <p className="text-sm text-muted-foreground">
-                <span className="font-mono tabular-nums text-foreground">{entries}</span>
-                {entries === 1 ? " entry" : " entries"}
-                {" · Max "}
-                <span className="font-mono tabular-nums text-foreground">{board.max}</span>
-                {" points"}
-                {!started && " · No playoff results yet."}
-            </p>
-            <table className="mt-4 w-full border-collapse text-sm">
-                <thead><HeaderRow /></thead>
-                <tbody>
-                    {board.rows.map((row) => (
-                        <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} href={`${entryBaseHref}/${row.entryId}`} />
-                    ))}
-                </tbody>
-            </table>
-        </div>
+        <table className="w-full border-collapse text-sm">
+            <thead><HeaderRow /></thead>
+            <tbody>
+                {board.rows.map((row) => (
+                    <BoardRow key={row.entryId} row={row} own={row.entryId === ownEntryId} href={`${entryBaseHref}/${row.entryId}`} />
+                ))}
+            </tbody>
+        </table>
+    );
+}
+
+export function BoardSummary({seasonId}: {seasonId: string}) {
+    const {board} = useBracketContestBoard(seasonId, true);
+    if (!board || board.rows.length === 0) return null;
+    const entries = board.rows.length;
+    const started = board.rows.some((row) => row.decided > 0);
+
+    return (
+        <p className="text-sm text-muted-foreground">
+            <span className="font-mono tabular-nums text-foreground">{entries}</span>
+            {entries === 1 ? " entry" : " entries"}
+            {" · Max "}
+            <span className="font-mono tabular-nums text-foreground">{board.max}</span>
+            {" points"}
+            {!started && " · No playoff results yet."}
+        </p>
     );
 }

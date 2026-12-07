@@ -1,4 +1,5 @@
 import type {z} from "zod";
+import type {PredictionStats} from "@/shared/bracketContest/predictionStats";
 import type {
     GetBracketContestBoardSchema,
     GetBracketContestCountsSchema,
@@ -51,6 +52,7 @@ export interface BracketContestBoard {
     max: number;
     nodeCount: number;
     rows: BracketContestBoardRow[];
+    stats: PredictionStats;
 }
 
 export {

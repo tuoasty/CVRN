@@ -9,7 +9,8 @@ import {
     rpcBracketContestEntrants,
     rpcBracketContestStatus,
 } from "@/server/db/bracketContests.repo";
-import {buildPickGraph, prunePicks} from "@/shared/bracketContest/pickGraph";
+import {buildPickGraph, type Picks, prunePicks} from "@/shared/bracketContest/pickGraph";
+import {buildPredictionStats} from "@/shared/bracketContest/predictionStats";
 import {buildActualState, buildScoringModel, rankEntries, scoreEntry} from "@/shared/bracketContest/scoring";
 import type {BracketContestBoard} from "../types";
 
@@ -37,13 +38,16 @@ export async function getBracketContestBoard(supabase: DBClient, seasonId: strin
         const actual = buildActualState(model, graph, matches.value);
         const profiles = new Map(entrants.value.map((e) => [e.entryId, e]));
 
+        const countedPicks: Picks[] = [];
         const scored = entries.value.flatMap((entry) => {
             const profile = profiles.get(entry.id);
             if (!profile) {
                 logger.warn({seasonId, entryId: entry.id}, "Bracket contest entry has no entrant profile");
                 return [];
             }
-            const score = scoreEntry(model, graph, actual, prunePicks(graph, entry.picks).picks);
+            const picks = prunePicks(graph, entry.picks).picks;
+            countedPicks.push(picks);
+            const score = scoreEntry(model, graph, actual, picks);
             return [{
                 entryId: entry.id,
                 displayName: profile.displayName,
@@ -56,7 +60,12 @@ export async function getBracketContestBoard(supabase: DBClient, seasonId: strin
             }];
         });
 
-        return Ok({max: model.max, nodeCount: model.nodeCount, rows: rankEntries(scored, (row) => row.displayName)});
+        return Ok({
+            max: model.max,
+            nodeCount: model.nodeCount,
+            rows: rankEntries(scored, (row) => row.displayName),
+            stats: buildPredictionStats(model, graph, countedPicks),
+        });
     } catch (error) {
         logger.error({error, seasonId}, "Unexpected error building bracket contest board");
         return Err(serializeError(error));

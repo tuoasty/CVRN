@@ -603,7 +603,7 @@ export const getCachedPlayoffMatches = unstable_cache(
 export const getCachedBracketContestBoard = unstable_cache(
     async (seasonId: string) =>
         unwrap(await getBracketContestBoard(createPublicClient(), seasonId), "getCachedBracketContestBoard"),
-    ["public:bracket-contest-board"],
+    ["public:bracket-contest-board:stats"],
     {tags: [CACHE_TAGS.playoffs, CACHE_TAGS.matches], revalidate: PUBLIC_REVALIDATE_SECONDS},
 );
 
