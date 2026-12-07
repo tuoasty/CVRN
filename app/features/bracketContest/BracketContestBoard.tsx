@@ -7,10 +7,12 @@ import {ArrowDown, ChevronLeft, ChevronRight} from "lucide-react";
 import {cn} from "@/lib/utils";
 import {Button} from "@/app/components/ui/button";
 import {Skeleton} from "@/app/components/ui/skeleton";
+import SearchBox from "@/app/features/information/SearchBox";
 import {useBracketContestBoard} from "@/app/hooks/useBracketContest";
 import type {BracketContestBoard as Board, BracketContestBoardRow} from "@/server/domains/bracketContest";
 import type {TeamWithRegion} from "@/server/domains/team";
 import {clampPage, pageCount, pageOfIndex, pageWindow} from "./boardPaging";
+import {searchRows} from "./boardSearch";
 import {MostPicked, MostPickedSkeleton} from "./MostPicked";
 import {ProfileAvatar} from "./ProfileAvatar";
 
@@ -21,6 +23,7 @@ const GRID_COLS = "grid-cols-[2.5rem_minmax(0,1fr)_4.5rem_4rem_0.75rem] sm:grid-
 const LAYOUT = "grid items-start gap-11 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-x-12";
 const MESSAGE = "py-10 text-center text-sm text-muted-foreground";
 const SKELETON_ROWS = 8;
+const SEARCH_SIZE = "h-11 w-full sm:w-[260px] md:h-9";
 
 function percent(row: BracketContestBoardRow): string {
     if (row.decided === 0) return "–";
@@ -261,7 +264,10 @@ export function BoardSkeleton() {
 export function LeaderboardSkeleton() {
     return (
         <div className={LAYOUT}>
-            <BoardSkeleton />
+            <div className="min-w-0 space-y-4">
+                <Skeleton className={SEARCH_SIZE} />
+                <BoardSkeleton />
+            </div>
             <MostPickedSkeleton />
         </div>
     );
@@ -279,6 +285,7 @@ type BoardProps = {
 export function BracketContestBoard({seasonId, page, onPageChange, teams, ownEntryId, entryBaseHref}: BoardProps) {
     const {board, isLoading, notClosed, error, retry} = useBracketContestBoard(seasonId, true);
     const teamsById = useMemo(() => new Map(teams.map((team) => [team.id, team])), [teams]);
+    const [query, setQuery] = useState("");
 
     if (notClosed) {
         return <p className={MESSAGE}>The leaderboard shows once the contest closes.</p>;
@@ -299,15 +306,29 @@ export function BracketContestBoard({seasonId, page, onPageChange, teams, ownEnt
         return <p className={MESSAGE}>No published brackets.</p>;
     }
 
+    const matched = searchRows(board.rows, query);
+    const search = (next: string) => {
+        setQuery(next);
+        onPageChange(1);
+    };
+
     return (
         <div className={LAYOUT}>
-            <PointsBoard
-                rows={board.rows}
-                page={page}
-                onPageChange={onPageChange}
-                ownEntryId={ownEntryId}
-                entryBaseHref={entryBaseHref}
-            />
+            <div className="min-w-0 space-y-4">
+                <SearchBox value={query} onChange={search} placeholder="Search by Discord name" className={SEARCH_SIZE} />
+                <p role="status" className="sr-only">{query.trim() && `${matched.length} ${matched.length === 1 ? "player" : "players"} found`}</p>
+                {matched.length === 0 ? (
+                    <p className={MESSAGE}>No player matches that name.</p>
+                ) : (
+                    <PointsBoard
+                        rows={matched}
+                        page={page}
+                        onPageChange={onPageChange}
+                        ownEntryId={ownEntryId}
+                        entryBaseHref={entryBaseHref}
+                    />
+                )}
+            </div>
             <MostPicked stats={board.stats} entries={board.rows.length} teamsById={teamsById} />
         </div>
     );
