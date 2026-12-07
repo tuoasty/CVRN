@@ -1,5 +1,5 @@
 import { CardGroupInsert, CardGroupRow, CardTemplateInsert, CardTemplateRow, DBClient, PlayerCardInsert, PlayerCardOverlayInsert, PlayerCardOverlayRow, PlayerCardRow } from '@/shared/types/db'
-import type { Json } from '@/database.types'
+import type { CardLayer } from '@/server/domains/playerCard/types'
 import { Err, Ok, Result } from '@/shared/types/result'
 import { serializeError } from '@/server/utils/serializeableError'
 import type { CardAttributes } from '@/server/domains/playerCard/types'
@@ -264,7 +264,7 @@ export async function findCardTemplateById(supabase: DBClient, templateId: strin
     return Ok(data as CardTemplateRow | null)
 }
 
-export async function updateCardGroupLayers(supabase: DBClient, p: { groupId: string; layers: Json }): Promise<Result<CardGroupRow>> {
+export async function updateCardGroupLayers(supabase: DBClient, p: { groupId: string; layers: CardLayer[] }): Promise<Result<CardGroupRow>> {
     const { data, error } = await supabase
         .from('card_groups')
         .update({ layers: p.layers })
