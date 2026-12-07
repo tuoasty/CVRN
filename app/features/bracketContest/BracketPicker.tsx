@@ -73,6 +73,7 @@ function sourceLabel(graph: PickGraph, source: SlotSource): string {
 
 function useContestStatus(playoffStarted: boolean, closesAt: string | null): [BracketContestStatus | null, () => void] {
     const [now, setNow] = useState<number | null>(null);
+    const [closedByServer, setClosedByServer] = useState(false);
 
     useEffect(() => {
         const first = setTimeout(() => setNow(Date.now()), 0);
@@ -84,18 +85,20 @@ function useContestStatus(playoffStarted: boolean, closesAt: string | null): [Br
         };
     }, [closesAt]);
 
-    const refresh = useCallback(() => setNow(Date.now()), []);
+    const markClosed = useCallback(() => setClosedByServer(true), []);
     const status = now === null
         ? null
-        : getBracketContestStatus({playoff_started: playoffStarted, bracket_contest_closes_at: closesAt}, now);
-    return [status, refresh];
+        : closedByServer
+            ? "closed"
+            : getBracketContestStatus({playoff_started: playoffStarted, bracket_contest_closes_at: closesAt}, now);
+    return [status, markClosed];
 }
 
 export function BracketPicker({brackets, matches, teams}: Props) {
     const {season} = useSeasonContext();
     const router = useRouter();
     const account = useAccount();
-    const [status, refreshStatus] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
+    const [status, markClosed] = useContestStatus(season.playoff_started, season.bracket_contest_closes_at);
     const signedIn = !!account;
     const {entry, loaded, error: loadError, mutate: reloadEntry} = useMyBracketContest(
         season.id,
@@ -153,7 +156,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         setSaving(false);
         if (!result.ok) {
             clientLogger.error("BracketPicker", "Save bracket failed", {seasonId: season.id, error: result.error});
-            if (result.error.code === "BRACKET_CONTEST_CLOSED") refreshStatus();
+            if (result.error.code === "BRACKET_CONTEST_CLOSED") markClosed();
             toast.error(errorCodeToUserMessage(result.error.code), result.error.message);
             return false;
         }

@@ -128,6 +128,9 @@ export async function updateBracketContestClose(
         .eq("id", seasonId)
         .select()
         .single();
+    if (error?.message === "bracket_contest_frozen") {
+        return Err({message: "The bracket contest has closed. Reset the playoff bracket to reopen it.", code: "VALIDATION_ERROR"});
+    }
     if (error) return Err(serializeError(error, "DB_ERROR"));
     return Ok(data);
 }
