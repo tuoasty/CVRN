@@ -289,7 +289,7 @@ export function BracketContestBoard({seasonId, page, onPageChange, teams, ownEnt
     const [query, setQuery] = useState("");
 
     if (notClosed) {
-        return <p className={MESSAGE}>The leaderboard shows once the contest closes.</p>;
+        return <p className={MESSAGE}>The leaderboard shows once the contest opens.</p>;
     }
 
     if (error) {

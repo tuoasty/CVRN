@@ -304,9 +304,12 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                         )}
                     </p>
                     {status === "open" && account === null && (
-                        <Button asChild>
-                            <Link href={loginHref}>Sign in</Link>
-                        </Button>
+                        <div className="flex gap-3">
+                            <Button asChild className="h-11 md:h-9">
+                                <Link href={loginHref}>Sign in</Link>
+                            </Button>
+                            <LeaderboardButton />
+                        </div>
                     )}
                     {status === "open" && signedIn && (
                         <div className="flex gap-3">
@@ -318,11 +321,12 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                             <Button onClick={() => void save(true)} disabled={saving || !complete || (published && !dirty)}>
                                 {published ? "Republish" : "Publish"}
                             </Button>
+                            <LeaderboardButton />
                         </div>
                     )}
                 </div>
                 {status === "open" && signedIn && (
-                    <p className="text-[13px] text-muted-foreground">Your Discord name and avatar show on the leaderboard after close.</p>
+                    <p className="text-[13px] text-muted-foreground">Once you publish, your Discord name, avatar and picks are public on the leaderboard.</p>
                 )}
             </div>
             <div className="page-bleed hidden pb-6 md:block">

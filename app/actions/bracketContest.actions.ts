@@ -27,7 +27,7 @@ import {
     SetBracketContestCloseSchema,
 } from "@/server/domains/bracketContest";
 import {createPublicClient} from "@/server/supabase/server-public";
-import {getCachedBracketContestBoard, getCachedBracketContestEntry} from "@/server/cache/publicReads";
+import {getCachedBracketContestBoard, getCachedBracketContestEntry, getCachedOpenBracketContestBoard} from "@/server/cache/publicReads";
 import {createError, serializeError} from "@/server/utils/serializeableError";
 import {revalidatePublicData} from "@/server/cache/revalidate";
 import {CACHE_TAGS} from "@/server/cache/tags";
@@ -85,6 +85,7 @@ export async function getBracketContestBoardAction(input: unknown): Promise<Resu
     try {
         const status = await getBracketContestWindow(createPublicClient(), parsed.data.seasonId);
         if (!status.ok) return status;
+        if (status.value === "open") return Ok(await getCachedOpenBracketContestBoard(parsed.data.seasonId));
         if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
         return Ok(await getCachedBracketContestBoard(parsed.data.seasonId));
     } catch (error) {
@@ -100,10 +101,18 @@ export async function getBracketContestEntryAction(input: unknown): Promise<Resu
     try {
         const status = await getBracketContestWindow(createPublicClient(), seasonId);
         if (!status.ok) return status;
-        if (status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
-        const board = await getCachedBracketContestBoard(seasonId);
+        const open = status.value === "open";
+        if (!open && status.value !== "closed") return Err(createError(BRACKET_CONTEST_NOT_CLOSED, "CONFLICT", 409));
+        const board = open ? await getCachedOpenBracketContestBoard(seasonId) : await getCachedBracketContestBoard(seasonId);
         const row = board.rows.find((r) => r.entryId === entryId);
-        const entry = row ? await getCachedBracketContestEntry(seasonId, entryId) : null;
+        let entry = null;
+        if (row && open) {
+            const live = await getBracketContestEntry(getSupabaseAdmin() as unknown as DBClient, seasonId, entryId, {beforeClose: true});
+            if (!live.ok) return live;
+            entry = live.value;
+        } else if (row) {
+            entry = await getCachedBracketContestEntry(seasonId, entryId);
+        }
         if (!row || !entry) return Err(createError(BRACKET_NOT_PUBLIC, "NOT_FOUND", 404));
         return Ok({row, entries: board.rows.length, picks: entry.picks});
     } catch (error) {

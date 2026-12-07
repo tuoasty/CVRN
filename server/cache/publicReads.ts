@@ -607,6 +607,16 @@ export const getCachedBracketContestBoard = unstable_cache(
     {tags: [CACHE_TAGS.playoffs, CACHE_TAGS.matches], revalidate: PUBLIC_REVALIDATE_SECONDS},
 );
 
+export const getCachedOpenBracketContestBoard = unstable_cache(
+    async (seasonId: string) =>
+        unwrap(
+            await getBracketContestBoard(getSupabaseAdmin() as unknown as DBClient, seasonId, {beforeClose: true}),
+            "getCachedOpenBracketContestBoard",
+        ),
+    ["public:bracket-contest-board:open"],
+    {tags: [CACHE_TAGS.playoffs, CACHE_TAGS.matches], revalidate: 60},
+);
+
 export const getCachedBracketContestEntry = unstable_cache(
     async (seasonId: string, entryId: string) =>
         unwrap(await getBracketContestEntry(createPublicClient(), seasonId, entryId), "getCachedBracketContestEntry"),

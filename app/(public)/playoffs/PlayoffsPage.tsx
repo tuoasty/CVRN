@@ -6,6 +6,7 @@ import { buildIncomingMap } from "@/app/hooks/usePlayoffs";
 import { PlayoffBracketDisplay } from "@/app/features/playoffs/PlayoffBracketDisplay";
 import { findChampion, type BracketEntry } from "@/app/features/playoffs/model/bracketModel";
 import { BracketContestLine } from "@/app/features/bracketContest/BracketContestLine";
+import { LeaderboardButton } from "@/app/features/bracketContest/LeaderboardButton";
 import type { PlayoffBracket, Match } from "@/shared/types/db";
 import type { TeamWithRegion } from "@/server/domains/team";
 
@@ -47,25 +48,28 @@ export default function PlayoffsPage({ brackets, matches, teams }: Props) {
     return (
         <>
             <div className="page-wide space-y-6 py-6">
-                <div>
-                    <h1 className="text-2xl font-semibold tracking-tight text-foreground">Playoffs</h1>
-                    <p className="mt-1 text-[13px] text-muted-foreground">
-                        {season.name} · {region.name}
-                        {hasPlayoffs && !isCompleted && " · In progress"}
-                        {isCompleted && championName && (
-                            <>
-                                {" · Champion "}
-                                <span className="font-semibold text-foreground">{championName}</span>
-                            </>
+                <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+                    <div className="min-w-0">
+                        <h1 className="text-2xl font-semibold tracking-tight text-foreground">Playoffs</h1>
+                        <p className="mt-1 text-[13px] text-muted-foreground">
+                            {season.name} · {region.name}
+                            {hasPlayoffs && !isCompleted && " · In progress"}
+                            {isCompleted && championName && (
+                                <>
+                                    {" · Champion "}
+                                    <span className="font-semibold text-foreground">{championName}</span>
+                                </>
+                            )}
+                            {isCompleted && !championName && " · Completed"}
+                        </p>
+                        {hasPlayoffs && season.bracket_contest_closes_at && (
+                            <BracketContestLine
+                                closesAt={season.bracket_contest_closes_at}
+                                bracketHref={`/${region.code.toLowerCase()}/${season.slug}/bracket`}
+                            />
                         )}
-                        {isCompleted && !championName && " · Completed"}
-                    </p>
-                    {hasPlayoffs && season.bracket_contest_closes_at && (
-                        <BracketContestLine
-                            closesAt={season.bracket_contest_closes_at}
-                            bracketHref={`/${region.code.toLowerCase()}/${season.slug}/bracket`}
-                        />
-                    )}
+                    </div>
+                    {hasPlayoffs && season.bracket_contest_closes_at && <LeaderboardButton />}
                 </div>
 
                 {!hasPlayoffs ? (

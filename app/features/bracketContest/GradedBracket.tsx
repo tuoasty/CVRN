@@ -61,7 +61,7 @@ export function GradedBracket({entryId, brackets, matches, teams, own = false, a
                 {back}
                 <h1 className="text-2xl font-semibold tracking-tight text-foreground">Bracket</h1>
                 <p className="py-10 text-center text-sm text-muted-foreground">
-                    {notClosed ? "Brackets show once the contest closes." : "This bracket is not public."}
+                    {notClosed ? "Brackets show once the contest opens." : "This bracket is not public."}
                 </p>
             </div>
         );
