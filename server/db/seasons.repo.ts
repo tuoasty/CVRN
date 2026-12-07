@@ -106,6 +106,7 @@ export async function updateSeasonById(
     if (updates.maxPlayers !== undefined) payload.max_players = updates.maxPlayers;
     if (updates.leagueType !== undefined) payload.league_type = updates.leagueType;
     if (updates.playoffConfigId !== undefined) payload.playoff_config_id = updates.playoffConfigId;
+    if (updates.standingsHidden !== undefined) payload.standings_hidden = updates.standingsHidden;
 
     const {data, error} = await supabase
         .from("seasons")

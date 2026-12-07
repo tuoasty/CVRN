@@ -9,6 +9,7 @@ import {useAdminContextStore} from "@/app/stores/adminContextStore";
 import type {StandingMethod} from "@/shared/types/standing";
 import {buildStandingsTable} from "./model/buildStandingsTable";
 import {StandingsView} from "./StandingsView";
+import {StandingsHiddenToggle} from "./StandingsHiddenToggle";
 import {StandingsHeaderSkeleton, StandingsTableSkeleton} from "./StandingsSkeleton";
 
 const ADMIN_MATCH_LIMIT = 100;
@@ -68,6 +69,7 @@ export default function StandingsManagementPage() {
                             <>
                                 <h1 className="text-2xl font-semibold tracking-tight">Standings</h1>
                                 <p className="mt-0.5 text-sm text-muted-foreground">{season.name} · {region.name}</p>
+                                <StandingsHiddenToggle season={season} />
                             </>
                         }
                     />

@@ -14,6 +14,7 @@ function tape(o: {
     leaderRows?: LeaderboardStatRow[];
     matchTotals?: PlayerMatchStatTotal[] | null;
     before?: string | null;
+    standingsHidden?: boolean;
 }) {
     return buildTape({
         homeTeamId: HOME,
@@ -25,6 +26,7 @@ function tape(o: {
         matchTotals: o.matchTotals ?? null,
         before: o.before ?? null,
         resolvePlayer,
+        standingsHidden: o.standingsHidden,
         teamName: (id: string) => id.toUpperCase(),
     });
 }
@@ -38,6 +40,11 @@ describe("buildTape", () => {
         const t = tape({standings: [makeStanding({team_id: HOME, total_lvr: 112.4, wins: 5, losses: 1})]});
         expect(t.ratingLabel).toBe("LVR");
         expect(t.home).toMatchObject({rating: 112.4, record: "5-1", rank: 1});
+    });
+
+    it("hidden standings drop rank and rating but keep the record", () => {
+        const t = tape({standingsHidden: true, standings: [makeStanding({team_id: HOME, total_lvr: 112.4, wins: 5, losses: 1})]});
+        expect(t.home).toMatchObject({rank: null, rating: null, record: "5-1"});
     });
 
     it("points region adds bonus", () => {

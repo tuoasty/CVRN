@@ -41,7 +41,8 @@ export const UpdateSeasonSchema = z.object({
     leagueType: LeagueTypeEnum.optional(),
     theme: z.string().nullable().optional(),
     maxPlayers: z.coerce.number().int().min(3).optional(),
-    playoffConfigId: z.uuid("Invalid playoff config").nullable().optional()
+    playoffConfigId: z.uuid("Invalid playoff config").nullable().optional(),
+    standingsHidden: z.boolean().optional()
 })
 export type UpdateSeasonSchemaInput = z.infer<typeof UpdateSeasonSchema>
 

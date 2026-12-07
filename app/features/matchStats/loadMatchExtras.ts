@@ -59,6 +59,7 @@ export async function loadMatchExtras(detail: MatchDetail): Promise<MatchExtras 
             awayTeamId: awayId,
             standings,
             standingMethod: region.standing_method,
+            standingsHidden: season.standings_hidden,
             completed: completed.filter(m => m.match.id !== match.id),
             leaderRows,
             matchTotals: isCompleted ? detail.statTotals : null,

@@ -19,7 +19,8 @@ export async function updateSeason(
             slug: p.slug,
             seasonNumber: p.seasonNumber,
             theme: p.theme,
-            playoffConfigId: p.playoffConfigId
+            playoffConfigId: p.playoffConfigId,
+            standingsHidden: p.standingsHidden
         });
         if (!result.ok) {
             logger.error({input: p, error: result.error}, "Failed to update season");

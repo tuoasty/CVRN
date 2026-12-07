@@ -15,7 +15,7 @@ function ok<T extends { ok: boolean }>(r: T) {
 }
 
 describe("points computation (base / bonus split)", () => {
-    it("3-0 win, diff exactly 15 → base 3.5, bonus +2 (>= boundary inclusive); loser 0", () => {
+    it("3-0 win, diff exactly 15 → base 3, bonus +1.5 (>= boundary inclusive); loser 0", () => {
 
         const res = ok(validateAndCalculateMatchResult({
             sets: [
@@ -24,14 +24,14 @@ describe("points computation (base / bonus split)", () => {
                 { setNumber: 3, homeScore: 25, awayScore: 20 },
             ],
         }, seasonBo5));
-        expect(res.value.homeTeamPoints).toBe(3.5); 
-        expect(res.value.homeTeamBonus).toBe(2);
+        expect(res.value.homeTeamPoints).toBe(3);
+        expect(res.value.homeTeamBonus).toBe(1.5);
         expect(res.value.awayTeamPoints).toBe(0);
         expect(res.value.awayTeamBonus).toBe(0);
         expect(res.value.pointDiff).toBe(15);
     });
 
-    it("3-1 win, diff exactly 10 → base 3.5, bonus +1; loser banks 0.5 for their set, no bonus", () => {
+    it("3-1 win, diff exactly 10 → base 2, bonus +1; loser banks 0.5 for their set, no bonus", () => {
 
         const res = ok(validateAndCalculateMatchResult({
             sets: [
@@ -41,14 +41,14 @@ describe("points computation (base / bonus split)", () => {
                 { setNumber: 4, homeScore: 25, awayScore: 20 },
             ],
         }, seasonBo5));
-        expect(res.value.homeTeamPoints).toBe(3.5); 
+        expect(res.value.homeTeamPoints).toBe(2);
         expect(res.value.homeTeamBonus).toBe(1);
         expect(res.value.awayTeamPoints).toBe(0.5); 
         expect(res.value.awayTeamBonus).toBe(0);
         expect(res.value.pointDiff).toBe(10);
     });
 
-    it("forfeit → winner base 2 + 0.5*minSets, flat bonus 1; loser 0; point_diff from 25-0 sweep", () => {
+    it("forfeit → winner 1, no bonus; loser 0; point_diff from 25-0 sweep", () => {
 
         const res = ok(validateAndCalculateMatchResult({
             sets: [],
@@ -57,8 +57,8 @@ describe("points computation (base / bonus split)", () => {
         }, seasonBo5));
         expect(res.value.homeTeamPoints).toBe(0);
         expect(res.value.homeTeamBonus).toBe(0);
-        expect(res.value.awayTeamPoints).toBe(3.5); 
-        expect(res.value.awayTeamBonus).toBe(1);
+        expect(res.value.awayTeamPoints).toBe(1);
+        expect(res.value.awayTeamBonus).toBe(0);
         expect(res.value.pointDiff).toBe(-75); 
     });
 

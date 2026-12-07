@@ -27,7 +27,7 @@ function setsFor(m: MatchWithDetails, teamId: string): { mine: number; theirs: n
     return m.match.home_team_id === teamId ? {mine: home, theirs: away} : {mine: away, theirs: home};
 }
 
-function tapeSide(teamId: string, standings: Standing[], standingMethod: string, completed: MatchWithDetails[], teamName: (id: string) => string | null): TapeSide | null {
+function tapeSide(teamId: string, standings: Standing[], standingMethod: string, completed: MatchWithDetails[], teamName: (id: string) => string | null, hidden: boolean): TapeSide | null {
     const standing = standings.find(s => s.team_id === teamId);
     if (!standing) return null;
     const form = sortedByTime(completed.filter(m => involves(m, teamId)))
@@ -44,8 +44,8 @@ function tapeSide(teamId: string, standings: Standing[], standingMethod: string,
         });
     return {
         record: `${standing.wins ?? 0}-${standing.losses ?? 0}`,
-        rank: standing.rank ?? null,
-        rating: standingRating(standing, standingMethod),
+        rank: hidden ? null : standing.rank ?? null,
+        rating: hidden ? null : standingRating(standing, standingMethod),
         form,
     };
 }
@@ -76,6 +76,7 @@ export function buildTape(input: {
     awayTeamId: string;
     standings: Standing[];
     standingMethod: string;
+    standingsHidden?: boolean;
     completed: MatchWithDetails[];
     leaderRows: LeaderboardStatRow[];
     matchTotals: PlayerMatchStatTotal[] | null;
@@ -106,8 +107,8 @@ export function buildTape(input: {
 
     return {
         ratingLabel: input.standingMethod === "lvr" ? "LVR" : "Points",
-        home: tapeSide(homeTeamId, input.standings, input.standingMethod, prior, input.teamName),
-        away: tapeSide(awayTeamId, input.standings, input.standingMethod, prior, input.teamName),
+        home: tapeSide(homeTeamId, input.standings, input.standingMethod, prior, input.teamName, !!input.standingsHidden),
+        away: tapeSide(awayTeamId, input.standings, input.standingMethod, prior, input.teamName, !!input.standingsHidden),
         matchups,
         matchupUnit: fromMatch ? "this match" : "per set",
     };

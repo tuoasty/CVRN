@@ -100,8 +100,12 @@ export function TapeRows({tape, inward = false}: {tape: Tape; inward?: boolean})
             {h && a && (
                 <>
                     <Row inward={inward} label="Record" home={h.record} away={a.record} better={better(parseInt(h.record), parseInt(a.record))} />
-                    <Row inward={inward} label="Standing" home={h.rank ? `#${h.rank}` : "-"} away={a.rank ? `#${a.rank}` : "-"} better={better(h.rank, a.rank, false)} />
-                    <Row inward={inward} label={tape.ratingLabel} home={h.rating?.toFixed(1) ?? "-"} away={a.rating?.toFixed(1) ?? "-"} better={better(h.rating, a.rating)} />
+                    {(h.rating !== null || a.rating !== null) && (
+                        <>
+                            <Row inward={inward} label="Standing" home={h.rank ? `#${h.rank}` : "-"} away={a.rank ? `#${a.rank}` : "-"} better={better(h.rank, a.rank, false)} />
+                            <Row inward={inward} label={tape.ratingLabel} home={h.rating?.toFixed(1) ?? "-"} away={a.rating?.toFixed(1) ?? "-"} better={better(h.rating, a.rating)} />
+                        </>
+                    )}
                     {(h.form.length > 0 || a.form.length > 0) && (
                         <Row inward={inward} label="Last 5" home={<Form form={h.form} align={homeAlign} />} away={<Form form={a.form} align={awayAlign} />} />
                     )}

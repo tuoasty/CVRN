@@ -43,6 +43,7 @@ export default function SeasonFormDialog({season, open, onOpenChange, onSuccess}
     const [startDate, setStartDate] = useState(toDateInput(season?.start_date));
     const [endDate, setEndDate] = useState(toDateInput(season?.end_date));
     const [leagueType, setLeagueType] = useState(season?.league_type ?? "main");
+    const [standingsHidden, setStandingsHidden] = useState(!!season?.standings_hidden);
     const [loading, setLoading] = useState(false);
     const [slugManual, setSlugManual] = useState(isEdit);
 
@@ -57,6 +58,7 @@ export default function SeasonFormDialog({season, open, onOpenChange, onSuccess}
         setEndDate(toDateInput(season?.end_date));
         setLeagueType(season?.league_type ?? "main")
         setPlayoffConfigId(season?.playoff_config_id ?? "");
+        setStandingsHidden(!!season?.standings_hidden);
         setSlugManual(isEdit);
         setLoading(false);
     }, [open]);
@@ -90,6 +92,7 @@ export default function SeasonFormDialog({season, open, onOpenChange, onSuccess}
                     leagueType: leagueType,
                     endDate: endDate || null,
                     playoffConfigId: playoffConfigId || null,
+                    standingsHidden,
                 })
                 : await createSeasonAction({
                     name: name.trim(),
@@ -260,6 +263,18 @@ export default function SeasonFormDialog({season, open, onOpenChange, onSuccess}
                             />
                         </div>
                     </div>
+                    {isEdit && (
+                        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                            <input
+                                type="checkbox"
+                                checked={standingsHidden}
+                                onChange={(e) => setStandingsHidden(e.target.checked)}
+                                disabled={loading}
+                                className="h-4 w-4 accent-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                            />
+                            Hide public standings
+                        </label>
+                    )}
                     <div className="flex gap-3 pt-1">
                         <Button type="submit" disabled={loading} className="rounded-sm">
                             {loading ? "Saving..." : isEdit ? "Save Changes" : "Create Season"}

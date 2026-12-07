@@ -133,6 +133,7 @@ export default async function TeamPage({ params }: PageProps) {
             standingMethod={regionRecord.standing_method as StandingMethod}
             standing={standings.find((s) => s.team_id === teamData.team.id) ?? null}
             teamCount={standings.filter((s) => !!s.team_id).length}
+            standingsHidden={!!seasonRecord.standings_hidden}
             strength={strength}
             schedule={schedule}
             strengths={strengthRecord}

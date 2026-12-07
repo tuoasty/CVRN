@@ -24,6 +24,7 @@ export interface UpdateSeasonInput {
     leagueType?: 'main' | 'side';
     theme?: string | null;
     playoffConfigId?: string | null;
+    standingsHidden?: boolean;
 }
 
 export interface InsertSeasonDto {

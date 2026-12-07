@@ -15,6 +15,7 @@ type Props = {
     formerName: string | null;
     standing: StandingWithInfo | null;
     teamCount: number;
+    standingsHidden: boolean;
     standingMethod: StandingMethod;
     strength: RankedValue;
     teamsHref: string;
@@ -37,7 +38,7 @@ function Dot() {
     return <span aria-hidden>·</span>;
 }
 
-export default function TeamHeader({ team, formerName, standing, teamCount, standingMethod, strength, teamsHref }: Props) {
+export default function TeamHeader({ team, formerName, standing, teamCount, standingMethod, standingsHidden, strength, teamsHref }: Props) {
     const region = team.seasons?.regions;
     const played = (standing?.wins ?? 0) + (standing?.losses ?? 0);
     const hasPlace = !!standing && standing.rank != null && played > 0;
@@ -115,18 +116,20 @@ export default function TeamHeader({ team, formerName, standing, teamCount, stan
                     </p>
 
                     <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-4 sm:flex sm:flex-wrap sm:gap-x-10">
-                        <Fact label="Place">
-                            {hasPlace ? (
-                                <>
-                                    {ordinal(standing!.rank!)}
-                                    <Small>of {teamCount}</Small>
-                                </>
-                            ) : (
-                                "-"
-                            )}
-                        </Fact>
+                        {!standingsHidden && (
+                            <Fact label="Place">
+                                {hasPlace ? (
+                                    <>
+                                        {ordinal(standing!.rank!)}
+                                        <Small>of {teamCount}</Small>
+                                    </>
+                                ) : (
+                                    "-"
+                                )}
+                            </Fact>
+                        )}
                         <Fact label="Record">{standing ? `${standing.wins ?? 0}-${standing.losses ?? 0}` : "-"}</Fact>
-                        <Fact label={metricLabel}>{metricValue}</Fact>
+                        {!standingsHidden && <Fact label={metricLabel}>{metricValue}</Fact>}
                         <Fact label="Team strength">
                             {formatStrength(strength.value)}
                             {strength.rank != null && <Small>{ordinal(strength.rank)}</Small>}
