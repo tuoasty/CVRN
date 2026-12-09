@@ -3421,6 +3421,7 @@ export type Database = {
           grain: string | null
           match_code: string | null
           match_id: string | null
+          match_round: string | null
           matches_played: number | null
           opponent_team_id: string | null
           opponent_team_name: string | null
