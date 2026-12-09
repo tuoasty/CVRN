@@ -25,6 +25,27 @@ export async function findMatchIdsWithStats(supabase: DBClient, matchIds: string
     return Ok((data ?? []).flatMap(r => (r.match_id ? [r.match_id] : [])));
 }
 
+export async function findMatchPlayerCounts(
+    supabase: DBClient,
+    matchIds: string[]
+): Promise<Result<Map<string, {rows: number; played: number}>>> {
+    const counts = new Map<string, {rows: number; played: number}>();
+    if (matchIds.length === 0) return Ok(counts);
+    const {data, error} = await supabase
+        .from("v_player_match_stat_totals")
+        .select("match_id, sets_played")
+        .in("match_id", matchIds);
+    if (error) return Err(serializeError(error, "DB_ERROR"));
+    for (const row of data ?? []) {
+        if (!row.match_id) continue;
+        const entry = counts.get(row.match_id) ?? {rows: 0, played: 0};
+        entry.rows += 1;
+        if ((row.sets_played ?? 0) > 0) entry.played += 1;
+        counts.set(row.match_id, entry);
+    }
+    return Ok(counts);
+}
+
 export async function findMatchStatSets(
     supabase: DBClient,
     matchId: string

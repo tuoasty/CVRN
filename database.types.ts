@@ -1569,6 +1569,7 @@ export type Database = {
           ape_attempts: number
           ape_kills: number
           assists: number
+          block_errors: number
           block_follows: number
           block_touches: number
           created_at: string
@@ -1600,6 +1601,7 @@ export type Database = {
           ape_attempts: number
           ape_kills: number
           assists: number
+          block_errors?: number
           block_follows: number
           block_touches: number
           created_at?: string
@@ -1630,6 +1632,7 @@ export type Database = {
           ape_attempts?: number
           ape_kills?: number
           assists?: number
+          block_errors?: number
           block_follows?: number
           block_touches?: number
           created_at?: string
@@ -3170,6 +3173,7 @@ export type Database = {
           ape_kills: number | null
           assists: number | null
           avatar_url: string | null
+          block_errors: number | null
           block_follows: number | null
           block_touches: number | null
           contributions: number | null
@@ -3261,6 +3265,7 @@ export type Database = {
           ape_kills: number | null
           assists: number | null
           avatar_url: string | null
+          block_errors: number | null
           block_follows: number | null
           block_touches: number | null
           contributions: number | null
@@ -3416,7 +3421,6 @@ export type Database = {
           grain: string | null
           match_code: string | null
           match_id: string | null
-          match_round: string | null
           matches_played: number | null
           opponent_team_id: string | null
           opponent_team_name: string | null
@@ -3929,6 +3933,23 @@ export type Database = {
           spiking_rank: number
         }[]
       }
+      publish_bracket_contest: {
+        Args: { p_season_id: string; p_user_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          season_id: string
+          status: Database["public"]["Enums"]["bracket_contest_entry_status"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bracket_contests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       publish_game_data: {
         Args: { p_datasets: Json; p_spec_ops: Json }
         Returns: undefined
@@ -4037,23 +4058,6 @@ export type Database = {
         Returns: undefined
       }
       reset_playoff_brackets: { Args: { p_season_id: string }; Returns: number }
-      publish_bracket_contest: {
-        Args: { p_season_id: string; p_user_id: string }
-        Returns: {
-          created_at: string
-          id: string
-          season_id: string
-          status: Database["public"]["Enums"]["bracket_contest_entry_status"]
-          updated_at: string
-          user_id: string
-        }
-        SetofOptions: {
-          from: "*"
-          to: "bracket_contests"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
       save_bracket_contest: {
         Args: {
           p_picks: Json

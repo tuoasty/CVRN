@@ -1,10 +1,8 @@
 'use client';
 
-import {useMemo, useState} from 'react';
-import Link from 'next/link';
-import {BarChart3, Eraser, ExternalLink, Plus, RefreshCw, Trash2} from 'lucide-react';
+import {useEffect, useMemo, useState} from 'react';
 import {Button} from '@/app/components/ui/button';
-import {Badge} from '@/app/components/ui/badge';
+import {Skeleton} from '@/app/components/ui/skeleton';
 import {
     AlertDialog,
     AlertDialogAction,
@@ -15,26 +13,59 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from '@/app/components/ui/alert-dialog';
+import {ViewTabs} from '@/app/components/filters/ViewTabs';
 import {useAdminContextStore} from '@/app/stores/adminContextStore';
+import {useAdminReady} from '@/app/admin/AdminReadyContext';
+import {useSeasons} from '@/app/hooks/useSeasons';
+import {useRegions} from '@/app/hooks/useRegions';
 import {useSeasonPlayoffMatches, deleteMatchSheetConfig, clearMatchStats, publishStats} from '@/app/hooks/useMatchSheetConfigs';
 import {useTeamsBySeason} from '@/app/hooks/useTeams';
+import {getRegionTimezone} from '@/app/utils/timezoneOptions';
 import {PlayoffMatchStatRow} from '@/server/domains/matchStats';
 import {toast} from '@/app/utils/toast';
 import {clientLogger} from '@/app/utils/clientLogger';
 import AddMatchStatDialog from '@/app/features/matchStats/AddMatchStatDialog';
 import SyncMatchStatsDialog from '@/app/features/matchStats/SyncMatchStatsDialog';
+import {buildStatsView, type StatsRowModel, type StatsSection} from '@/app/features/matchStats/admin/buildStatsView';
+import {StatsRow, todayKey, type StatsRowHandlers, type StatsTeam} from '@/app/features/matchStats/admin/StatsRow';
 
-function StatusBadge({status}: {status: string}) {
-    if (status === 'completed') return <Badge variant="default" className="rounded-sm text-xs">Completed</Badge>;
-    if (status === 'scheduled') return <Badge variant="secondary" className="rounded-sm text-xs">Scheduled</Badge>;
-    return <Badge variant="outline" className="rounded-sm text-xs">Pending</Badge>;
+type Tab = 'all' | 'pending';
+
+function RowsSkeleton() {
+    return (
+        <div className="mt-8 space-y-1">
+            <Skeleton className="mb-4 h-7 w-40 rounded-sm" />
+            {Array.from({length: 6}).map((_, i) => (
+                <div key={i} className="grid grid-cols-[56px_minmax(0,1fr)_56px_minmax(0,1fr)_216px_168px] items-center gap-3 px-2 py-2.5">
+                    <Skeleton className="h-3.5 w-9 rounded-sm" />
+                    <div className="flex items-center justify-end gap-2.5"><Skeleton className="h-4 w-28 rounded-sm" /><Skeleton className="h-6 w-6 rounded-sm" /></div>
+                    <Skeleton className="mx-auto h-5 w-9 rounded-sm" />
+                    <div className="flex items-center gap-2.5"><Skeleton className="h-6 w-6 rounded-sm" /><Skeleton className="h-4 w-28 rounded-sm" /></div>
+                    <Skeleton className="h-3.5 w-28 rounded-sm" />
+                    <Skeleton className="ml-auto h-8 w-20 rounded-sm" />
+                </div>
+            ))}
+        </div>
+    );
+}
+
+function Empty({children}: {children: React.ReactNode}) {
+    return <p className="mt-16 text-center text-sm text-muted-foreground">{children}</p>;
 }
 
 export default function AdminStatsPage() {
     const seasonId = useAdminContextStore(s => s.selectedSeasonId);
+    const adminReady = useAdminReady();
+    const {seasons} = useSeasons();
+    const {regions} = useRegions();
+    const season = seasons.find(s => s.id === seasonId);
+    const region = regions.find(r => r.id === season?.region_id);
+    const timeZone = getRegionTimezone(region?.code ?? '');
+
     const {matches, isLoading} = useSeasonPlayoffMatches(seasonId);
     const {teams} = useTeamsBySeason(seasonId);
 
+    const [tab, setTab] = useState<Tab | null>(null);
     const [addTarget, setAddTarget] = useState<PlayoffMatchStatRow | null>(null);
     const [syncTarget, setSyncTarget] = useState<PlayoffMatchStatRow | null>(null);
     const [deleteTarget, setDeleteTarget] = useState<PlayoffMatchStatRow | null>(null);
@@ -42,6 +73,29 @@ export default function AdminStatsPage() {
     const [clearTarget, setClearTarget] = useState<PlayoffMatchStatRow | null>(null);
     const [clearing, setClearing] = useState(false);
     const [publishing, setPublishing] = useState(false);
+
+    useEffect(() => {
+        setTab(null);
+    }, [seasonId]);
+
+    const view = useMemo(() => buildStatsView(matches), [matches]);
+    const activeTab: Tab = tab ?? (view.pendingCount > 0 ? 'pending' : 'all');
+
+    const teamsById = useMemo(() => {
+        const map = new Map<string, StatsTeam>();
+        for (const t of teams) map.set(t.id, {id: t.id, name: t.name, logoUrl: t.logo_url, logoBgRemoved: t.logo_bg_removed});
+        return map;
+    }, [teams]);
+
+    const teamName = useMemo(() => (id: string | null) => (id ? (teamsById.get(id)?.name ?? 'TBD') : 'TBD'), [teamsById]);
+    const today = todayKey(timeZone);
+
+    const handlers: StatsRowHandlers = {
+        onAdd: setAddTarget,
+        onSync: setSyncTarget,
+        onClear: setClearTarget,
+        onRemove: setDeleteTarget,
+    };
 
     const handlePublish = async () => {
         setPublishing(true);
@@ -59,11 +113,6 @@ export default function AdminStatsPage() {
             setPublishing(false);
         }
     };
-
-    const teamName = useMemo(() => {
-        const map = new Map(teams.map(t => [t.id, t.name]));
-        return (id: string | null) => (id ? (map.get(id) ?? 'TBD') : 'TBD');
-    }, [teams]);
 
     const handleClear = async () => {
         if (!clearTarget?.matchId) return;
@@ -103,176 +152,104 @@ export default function AdminStatsPage() {
         }
     };
 
+    const renderRow = (row: StatsRowModel, showRound = false) => (
+        <StatsRow
+            key={row.match.matchId}
+            row={row}
+            home={row.match.homeTeamId ? teamsById.get(row.match.homeTeamId) ?? null : null}
+            away={row.match.awayTeamId ? teamsById.get(row.match.awayTeamId) ?? null : null}
+            timeZone={timeZone}
+            today={today}
+            showRound={showRound}
+            handlers={handlers}
+        />
+    );
+
+    const renderSections = (sections: StatsSection[]) =>
+        sections.map(section => (
+            <section key={section.key} className="mt-10 first:mt-8">
+                <h2 className="text-xl font-semibold tracking-tight">{section.label}</h2>
+                {section.rounds.map(round => (
+                    <div key={round.round} className="mt-4">
+                        <h3 className="border-b border-border pb-2 text-sm font-semibold">{round.label}</h3>
+                        <div className="mt-1">{round.rows.map(row => renderRow(row))}</div>
+                    </div>
+                ))}
+            </section>
+        ));
+
+    const label = (text: string, count: number) => (
+        <>
+            {text}
+            <span className="ml-1.5 font-mono text-xs tabular-nums text-muted-foreground">{count}</span>
+        </>
+    );
+
     return (
         <div className="admin-container">
             <div className="admin-section">
-                {}
-                <div className="flex items-center gap-4 pb-6 border-b-2 border-primary/20">
-                    <div className="flex items-center justify-center w-14 h-14 rounded-sm bg-primary/10 border border-primary/20">
-                        <BarChart3 className="h-7 w-7 text-primary" />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <div>
+                        <h1 className="text-2xl font-semibold tracking-tight">Match stats</h1>
+                        {season && region ? (
+                            <p className="mt-0.5 text-sm text-muted-foreground">{season.name} · {region.name}</p>
+                        ) : seasonId ? (
+                            <Skeleton className="mt-1.5 h-4 w-48 rounded-sm" />
+                        ) : null}
                     </div>
-                    <div className="flex-1">
-                        <h1 className="text-2xl font-bold uppercase tracking-wider text-foreground">
-                            Match Stats
-                        </h1>
-                        <p className="text-sm text-muted-foreground mt-1">
-                            Attach a stats sheet to a playoff match in the selected season
+                    <div className="flex flex-col items-end gap-1.5">
+                        <Button onClick={handlePublish} disabled={publishing || !seasonId}>
+                            {publishing ? 'Publishing...' : 'Publish to site'}
+                        </Button>
+                        <p className="max-w-xs text-right text-xs text-muted-foreground">
+                            Syncing saves a match. Publishing refreshes the public leaderboards and records.
                         </p>
                     </div>
-                    <Button
-                        variant="outline"
-                        className="rounded-sm gap-2 shrink-0"
-                        onClick={handlePublish}
-                        disabled={publishing}
-                    >
-                        <RefreshCw className={publishing ? 'h-4 w-4 animate-spin' : 'h-4 w-4'} />
-                        Publish to site
-                    </Button>
                 </div>
 
-                <p className="text-xs text-muted-foreground mt-3">
-                    Syncing a sheet writes the stats but does not refresh the public
-                    leaderboards. Press <span className="font-medium text-foreground">Publish to site</span> once
-                    after finishing a batch of matches.
-                </p>
+                {!adminReady || (seasonId && isLoading && matches.length === 0) ? (
+                    <RowsSkeleton />
+                ) : !seasonId ? (
+                    <Empty>Select a season in the navbar to manage match stats.</Empty>
+                ) : view.totalCount === 0 ? (
+                    <Empty>No playoff matches in this season yet. They show up here once the bracket is generated.</Empty>
+                ) : (
+                    <>
+                        <ViewTabs
+                            label="Match stats view"
+                            className="mt-6"
+                            tabs={[
+                                {value: 'all', label: label('All', view.totalCount)},
+                                {value: 'pending', label: label('Pending', view.pendingCount)},
+                            ]}
+                            value={activeTab}
+                            onChange={setTab}
+                        />
 
-                {!seasonId && (
-                    <div className="panel p-6 mt-6 text-center">
-                        <p className="text-muted-foreground">Select a season to view its playoff matches.</p>
-                    </div>
-                )}
-
-                {seasonId && isLoading && (
-                    <div className="panel overflow-x-auto mt-6">
-                        <table className="table-dense">
-                            <thead>
-                                <tr>
-                                    <th>Match</th>
-                                    <th>Matchup</th>
-                                    <th>Result</th>
-                                    <th>Stats</th>
-                                    <th className="w-40">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {[...Array(4)].map((_, i) => (
-                                    <tr key={i}>
-                                        {[...Array(5)].map((_, j) => (
-                                            <td key={j}><div className="h-4 bg-muted/40 rounded animate-pulse" /></td>
-                                        ))}
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
-                )}
-
-                {seasonId && !isLoading && matches.length === 0 && (
-                    <div className="panel p-6 mt-6 text-center">
-                        <p className="text-muted-foreground">No playoff matches in this season yet.</p>
-                    </div>
-                )}
-
-                {seasonId && !isLoading && matches.length > 0 && (
-                    <div className="panel overflow-x-auto mt-6">
-                        <table className="table-dense">
-                            <thead>
-                                <tr>
-                                    <th>Match</th>
-                                    <th>Matchup</th>
-                                    <th>Result</th>
-                                    <th>Stats</th>
-                                    <th className="w-40">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {matches.map(m => {
-                                    const configured = !!m.configId;
-                                    const isCompleted = m.status === 'completed';
-                                    return (
-                                        <tr key={m.matchId} className={configured ? 'bg-primary/5' : undefined}>
-                                            <td className="text-sm font-mono">
-                                                {m.synced ? (
-                                                    <Link
-                                                        href={`/admin/matches/${m.matchId}`}
-                                                        className="inline-flex items-center gap-1 text-primary hover:underline"
-                                                        title="View box score"
-                                                    >
-                                                        {m.matchCode ?? m.round ?? '—'}
-                                                        <ExternalLink className="h-3 w-3" />
-                                                    </Link>
-                                                ) : (
-                                                    <span>{m.matchCode ?? m.round ?? '—'}</span>
-                                                )}
-                                            </td>
-                                            <td className="text-sm font-medium">
-                                                {teamName(m.homeTeamId)} <span className="text-muted-foreground font-normal">vs</span> {teamName(m.awayTeamId)}
-                                            </td>
-                                            <td><StatusBadge status={m.status} /></td>
-                                            <td>
-                                                {configured
-                                                    ? (m.synced
-                                                        ? <Badge variant="default" className="rounded-sm text-xs">Synced</Badge>
-                                                        : <Badge variant="secondary" className="rounded-sm text-xs">Configured</Badge>)
-                                                    : <span className="text-xs text-muted-foreground/60">Not configured</span>}
-                                            </td>
-                                            <td>
-                                                {configured ? (
-                                                    <div className="flex items-center gap-2">
-                                                        <span className="text-xs font-mono text-muted-foreground truncate max-w-[140px]" title={m.sheetId ?? ''}>
-                                                            {m.sheetId}
-                                                        </span>
-                                                        <Button
-                                                            variant="outline"
-                                                            size="sm"
-                                                            className="rounded-sm gap-1"
-                                                            onClick={() => setSyncTarget(m)}
-                                                            title={m.synced ? 'Re-sync stats' : 'Sync stats'}
-                                                        >
-                                                            <RefreshCw className="h-3 w-3" />
-                                                            {m.synced ? 'Re-sync' : 'Sync'}
-                                                        </Button>
-                                                        {m.synced && (
-                                                            <Button
-                                                                variant="ghost"
-                                                                size="sm"
-                                                                className="rounded-sm text-destructive hover:text-destructive hover:bg-destructive/10"
-                                                                onClick={() => setClearTarget(m)}
-                                                                title="Clear tracked stats"
-                                                            >
-                                                                <Eraser className="h-3 w-3" />
-                                                            </Button>
-                                                        )}
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="sm"
-                                                            className="rounded-sm text-destructive hover:text-destructive hover:bg-destructive/10"
-                                                            onClick={() => setDeleteTarget(m)}
-                                                            title="Remove stats sheet"
-                                                        >
-                                                            <Trash2 className="h-3 w-3" />
-                                                        </Button>
-                                                    </div>
-                                                ) : isCompleted ? (
-                                                    <Button
-                                                        variant="outline"
-                                                        size="sm"
-                                                        className="rounded-sm gap-1"
-                                                        onClick={() => setAddTarget(m)}
-                                                    >
-                                                        <Plus className="h-3 w-3" />
-                                                        Add Sheet
-                                                    </Button>
-                                                ) : (
-                                                    <span className="text-xs text-muted-foreground/50">Awaiting result</span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    );
-                                })}
-                            </tbody>
-                        </table>
-                    </div>
+                        {activeTab === 'all' ? (
+                            renderSections(view.all)
+                        ) : (
+                            <>
+                                {view.pending.length > 0 ? (
+                                    renderSections(view.pending)
+                                ) : (
+                                    <Empty>Every played playoff match has synced stats.</Empty>
+                                )}
+                                {view.upcoming.length > 0 && (
+                                    <section className="mt-12">
+                                        <h2 className="flex items-baseline gap-2.5 text-xl font-semibold tracking-tight">
+                                            Upcoming
+                                            <span className="font-mono text-xs font-normal tabular-nums text-muted-foreground">{view.upcoming.length}</span>
+                                        </h2>
+                                        <p className="mt-0.5 text-xs text-muted-foreground">Waiting on earlier results to decide a team</p>
+                                        <div className="mt-3 border-t border-border pt-1">
+                                            {view.upcoming.map(row => renderRow(row, true))}
+                                        </div>
+                                    </section>
+                                )}
+                            </>
+                        )}
+                    </>
                 )}
             </div>
 
@@ -291,7 +268,7 @@ export default function AdminStatsPage() {
             <AlertDialog open={!!clearTarget} onOpenChange={(open) => { if (!open) setClearTarget(null); }}>
                 <AlertDialogContent className="rounded-sm">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Clear Match Stats</AlertDialogTitle>
+                        <AlertDialogTitle>Clear match stats</AlertDialogTitle>
                         <AlertDialogDescription>
                             Delete every tracked box score for{' '}
                             <strong>{clearTarget?.matchCode ?? clearTarget?.round ?? 'this match'}</strong>?
@@ -314,11 +291,11 @@ export default function AdminStatsPage() {
             <AlertDialog open={!!deleteTarget} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
                 <AlertDialogContent className="rounded-sm">
                     <AlertDialogHeader>
-                        <AlertDialogTitle>Remove Stats Sheet</AlertDialogTitle>
+                        <AlertDialogTitle>Remove stats sheet</AlertDialogTitle>
                         <AlertDialogDescription>
-                            Remove the stats sheet config for{' '}
+                            Remove the stats sheet for{' '}
                             <strong>{deleteTarget?.matchCode ?? deleteTarget?.round ?? 'this match'}</strong>?
-                            {deleteTarget?.synced && ' Synced stats already saved will remain until re-synced or cleared.'}
+                            {deleteTarget?.synced && ' Synced stats already saved stay until re-synced or cleared.'}
                         </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>

@@ -452,8 +452,8 @@ export async function findMatchByCode(
     return Ok(data);
 }
 
-type PlayoffMatchRow = Pick<Match, "id" | "home_team_id" | "away_team_id" | "match_code" | "scheduled_at" | "status"> & {
-    playoff_brackets: { round: string }[];
+type PlayoffMatchRow = Pick<Match, "id" | "home_team_id" | "away_team_id" | "match_code" | "scheduled_at" | "status" | "home_sets_won" | "away_sets_won" | "is_forfeit"> & {
+    playoff_brackets: { round: string; display_order: number | null }[];
 };
 
 export async function findPlayoffMatchesBySeason(
@@ -462,7 +462,7 @@ export async function findPlayoffMatchesBySeason(
 ): Promise<Result<PlayoffMatchRow[]>> {
     const {data, error} = await supabase
         .from("matches")
-        .select(`id, home_team_id, away_team_id, match_code, scheduled_at, status, playoff_brackets (round)`)
+        .select(`id, home_team_id, away_team_id, match_code, scheduled_at, status, home_sets_won, away_sets_won, is_forfeit, playoff_brackets (round, display_order)`)
         .eq("season_id", seasonId)
         .eq("match_type", "playoffs")
         .order("scheduled_at", {ascending: true, nullsFirst: false});
