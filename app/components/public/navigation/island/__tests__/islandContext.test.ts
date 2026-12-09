@@ -64,6 +64,10 @@ describe("contextHref", () => {
         expect(contextHref("EU", "s9", "/na/s10/matches/W1-M2/a-vs-b", cur)).toBe("/eu/s9/matches");
         expect(contextHref("EU", "s9", "/na/s10/standings", cur)).toBe("/eu/s9/standings");
     });
+    it("keeps the bracket leaderboard but drops an entry id", () => {
+        expect(contextHref("EU", "s9", "/na/s10/bracket/leaderboard", cur)).toBe("/eu/s9/bracket/leaderboard");
+        expect(contextHref("EU", "s9", "/na/s10/bracket/0b7e", cur)).toBe("/eu/s9/bracket");
+    });
     it("goes to the season home from the season home", () => {
         expect(contextHref("AS", "s3", "/na/s10", cur)).toBe("/as/s3");
         expect(contextHref("AS", "s3", "/na/s10/", cur)).toBe("/as/s3");

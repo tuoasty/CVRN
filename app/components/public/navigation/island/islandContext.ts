@@ -51,7 +51,8 @@ export function contextHref(
     const target = `/${regionCode.toLowerCase()}/${seasonSlug}`;
     if (!current) return target;
     const base = `/${current.region}/${current.season}/`;
-    const section = pathname.startsWith(base) ? pathname.slice(base.length).split("/")[0] : "";
+    const [first = "", second] = pathname.startsWith(base) ? pathname.slice(base.length).split("/") : [];
+    const section = first === "bracket" && second === "leaderboard" ? "bracket/leaderboard" : first;
     return section ? `${target}/${section}` : target;
 }
 
