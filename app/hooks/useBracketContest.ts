@@ -6,6 +6,7 @@ import {
     getBracketContestCountsAction,
     getBracketContestEntryAction,
     getMyBracketContestAction,
+    publishBracketContestAction,
     saveBracketContestAction,
     setBracketContestCloseAction,
 } from '@/app/actions/bracketContest.actions';
@@ -54,6 +55,13 @@ export async function saveMyBracketContest(
         picks: Object.entries(picks).map(([bracketId, teamId]) => ({bracketId, teamId})),
         publish,
     });
+    if (!result.ok) return result;
+    await globalMutate(myBracketKey(seasonId), result.value, {revalidate: false});
+    return result;
+}
+
+export async function publishMyBracketDraft(seasonId: string): Promise<Result<MyBracketContest, SerializableError>> {
+    const result = await publishBracketContestAction({seasonId});
     if (!result.ok) return result;
     await globalMutate(myBracketKey(seasonId), result.value, {revalidate: false});
     return result;

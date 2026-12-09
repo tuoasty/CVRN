@@ -4037,6 +4037,23 @@ export type Database = {
         Returns: undefined
       }
       reset_playoff_brackets: { Args: { p_season_id: string }; Returns: number }
+      publish_bracket_contest: {
+        Args: { p_season_id: string; p_user_id: string }
+        Returns: {
+          created_at: string
+          id: string
+          season_id: string
+          status: Database["public"]["Enums"]["bracket_contest_entry_status"]
+          updated_at: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "bracket_contests"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       save_bracket_contest: {
         Args: {
           p_picks: Json

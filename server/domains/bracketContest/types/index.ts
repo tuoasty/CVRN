@@ -5,6 +5,7 @@ import type {
     GetBracketContestCountsSchema,
     GetBracketContestEntrySchema,
     GetMyBracketContestSchema,
+    PublishBracketContestSchema,
     SaveBracketContestSchema,
     SetBracketContestCloseSchema,
 } from "./schemas";
@@ -13,6 +14,7 @@ export type GetBracketContestEntryInput = z.infer<typeof GetBracketContestEntryS
 export type GetBracketContestBoardInput = z.infer<typeof GetBracketContestBoardSchema>;
 export type SetBracketContestCloseInput = z.infer<typeof SetBracketContestCloseSchema>;
 export type GetMyBracketContestInput = z.infer<typeof GetMyBracketContestSchema>;
+export type PublishBracketContestInput = z.infer<typeof PublishBracketContestSchema>;
 export type SaveBracketContestInput = z.infer<typeof SaveBracketContestSchema>;
 export type GetBracketContestCountsInput = z.infer<typeof GetBracketContestCountsSchema>;
 
@@ -60,6 +62,7 @@ export {
     GetBracketContestCountsSchema,
     GetBracketContestEntrySchema,
     GetMyBracketContestSchema,
+    PublishBracketContestSchema,
     SaveBracketContestSchema,
     SetBracketContestCloseSchema,
 } from "./schemas";

@@ -1,5 +1,6 @@
 export {setBracketContestClose} from "./commands/setBracketContestClose";
 export {saveBracketContest} from "./commands/saveBracketContest";
+export {publishBracketContest} from "./commands/publishBracketContest";
 export {getMyBracketContest} from "./queries/getMyBracketContest";
 export {getBracketContestCounts} from "./queries/getBracketContestCounts";
 export {getBracketContestBoard, BRACKET_CONTEST_NOT_CLOSED} from "./queries/getBracketContestBoard";
@@ -10,6 +11,7 @@ export {
     GetBracketContestCountsSchema,
     GetBracketContestEntrySchema,
     GetMyBracketContestSchema,
+    PublishBracketContestSchema,
     SaveBracketContestSchema,
     SetBracketContestCloseSchema,
 } from "./types";
@@ -24,6 +26,7 @@ export type {
     GetBracketContestEntryInput,
     GetMyBracketContestInput,
     MyBracketContest,
+    PublishBracketContestInput,
     SaveBracketContestInput,
     SetBracketContestCloseInput,
 } from "./types";

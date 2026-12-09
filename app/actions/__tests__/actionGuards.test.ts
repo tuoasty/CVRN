@@ -65,6 +65,7 @@ const PUBLIC_ACTIONS = new Set([
 const PLAYER_ACTIONS = new Set([
     "getMyBracketContestAction",
     "saveBracketContestAction",
+    "publishBracketContestAction",
 ]);
 
 const READ_NAME = /^(get|search|preview|download|export)/;

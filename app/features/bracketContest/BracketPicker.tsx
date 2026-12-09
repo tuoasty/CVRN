@@ -20,7 +20,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/app/components/ui/alert-dialog";
-import {saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
+import {publishMyBracketDraft, saveMyBracketContest, useMyBracketContest} from "@/app/hooks/useBracketContest";
 import {useLeaveGuard} from "@/app/hooks/useLeaveGuard";
 import {getBracketContestStatus, type BracketContestStatus} from "@/shared/bracketContest/status";
 import {
@@ -161,6 +161,21 @@ export function BracketPicker({brackets, matches, teams}: Props) {
         return true;
     };
 
+    const draftComplete = useMemo(() => validatePicks(graph, savedPicks, {complete: true}).length === 0, [graph, savedPicks]);
+
+    const publishDraft = async () => {
+        setSaving(true);
+        const result = await publishMyBracketDraft(season.id);
+        setSaving(false);
+        if (!result.ok) {
+            clientLogger.error("BracketPicker", "Publish draft failed", {seasonId: season.id, error: result.error});
+            toast.error(errorCodeToUserMessage(result.error.code), result.error.message);
+            return;
+        }
+        setWorking(null);
+        toast.success("Bracket published");
+    };
+
     const leave = (href: string) => {
         setLeaveHref(null);
         router.push(href);
@@ -255,12 +270,23 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                 <Header />
                 <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-6 gap-y-3">
                     <p className="text-sm text-muted-foreground">
-                        {signedIn ? "You did not enter." : "Sign in to see your bracket."}
+                        {!signedIn
+                            ? "Sign in to see your bracket."
+                            : !entry
+                                ? "You did not enter."
+                                : draftComplete
+                                    ? "Your draft is not published. Publishing makes your Discord name, avatar and picks public."
+                                    : "Your draft was not finished, so it cannot be published."}
                     </p>
                     <div className="flex gap-3">
                         {!signedIn && (
                             <Button asChild className="h-11 md:h-9">
                                 <Link href={loginHref}>Sign in</Link>
+                            </Button>
+                        )}
+                        {entry && draftComplete && (
+                            <Button className="h-11 md:h-9" onClick={() => void publishDraft()} disabled={saving}>
+                                Publish
                             </Button>
                         )}
                         <LeaderboardButton />

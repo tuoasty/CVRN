@@ -18,7 +18,19 @@ const RAISED: Record<string, {message: string; code: ErrorCode}> = {
     bracket_contest_closed: {message: "The bracket contest is closed.", code: "BRACKET_CONTEST_CLOSED"},
     bracket_contest_published: {message: "A published bracket can only be republished complete.", code: "VALIDATION_ERROR"},
     bracket_contest_foreign_bracket: {message: "A pick belongs to another season's bracket.", code: "VALIDATION_ERROR"},
+    bracket_contest_not_closed: {message: "The bracket contest has not closed.", code: "VALIDATION_ERROR"},
+    bracket_contest_no_draft: {message: "There is no draft to publish.", code: "VALIDATION_ERROR"},
 };
+
+export async function rpcPublishBracketContest(admin: DBClient, userId: string, seasonId: string): Promise<Result<BracketContest>> {
+    const {data, error} = await admin.rpc("publish_bracket_contest", {p_user_id: userId, p_season_id: seasonId});
+    if (error) {
+        const known = RAISED[error.message];
+        if (known) return Err(createError(known.message, known.code, 400));
+        return Err(serializeError(error, "DB_ERROR"));
+    }
+    return Ok(data);
+}
 
 export async function findOwnBracketContest(
     supabase: DBClient,

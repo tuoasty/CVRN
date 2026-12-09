@@ -21,6 +21,8 @@ import {
     getMyBracketContest,
     GetMyBracketContestSchema,
     type MyBracketContest,
+    publishBracketContest,
+    PublishBracketContestSchema,
     saveBracketContest,
     SaveBracketContestSchema,
     setBracketContestClose,
@@ -65,6 +67,19 @@ export async function saveBracketContestAction(input: unknown): Promise<Result<M
     if (!guard.ok) return guard;
 
     return saveBracketContest(supabase, getSupabaseAdmin() as unknown as DBClient, guard.value.userId, parsed.data);
+}
+
+export async function publishBracketContestAction(input: unknown): Promise<Result<MyBracketContest>> {
+    const parsed = PublishBracketContestSchema.safeParse(input);
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    const supabase = await createServerSupabase();
+    const guard = await requireUser(supabase);
+    if (!guard.ok) return guard;
+
+    const result = await publishBracketContest(supabase, getSupabaseAdmin() as unknown as DBClient, guard.value.userId, parsed.data);
+    if (result.ok) revalidatePublicData([CACHE_TAGS.playoffs]);
+    return result;
 }
 
 export async function getBracketContestCountsAction(input: unknown): Promise<Result<BracketContestCounts>> {
