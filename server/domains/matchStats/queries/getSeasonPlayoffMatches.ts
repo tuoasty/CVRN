@@ -21,7 +21,7 @@ export async function getSeasonPlayoffMatches(supabase: DBClient, seasonId: stri
 
     const rows: PlayoffMatchStatRow[] = matchesResult.value.map(m => {
         const cfg = configByMatch.get(m.id) ?? null;
-        const bracket = m.playoff_brackets?.[0] ?? null;
+        const bracket = m.playoff_bracket;
         const count = cfg ? counts.get(m.id) : undefined;
         return {
             matchId: m.id,

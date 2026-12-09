@@ -452,8 +452,14 @@ export async function findMatchByCode(
     return Ok(data);
 }
 
+type PlayoffBracketEmbed = { round: string; display_order: number | null };
+
 type PlayoffMatchRow = Pick<Match, "id" | "home_team_id" | "away_team_id" | "match_code" | "scheduled_at" | "status" | "home_sets_won" | "away_sets_won" | "is_forfeit"> & {
-    playoff_brackets: { round: string; display_order: number | null }[];
+    playoff_bracket: PlayoffBracketEmbed | null;
+};
+
+type PlayoffMatchQueryRow = Omit<PlayoffMatchRow, "playoff_bracket"> & {
+    playoff_brackets: PlayoffBracketEmbed | PlayoffBracketEmbed[] | null;
 };
 
 export async function findPlayoffMatchesBySeason(
@@ -467,7 +473,10 @@ export async function findPlayoffMatchesBySeason(
         .eq("match_type", "playoffs")
         .order("scheduled_at", {ascending: true, nullsFirst: false});
     if (error) return Err(serializeError(error, "DB_ERROR"));
-    return Ok((data ?? []) as unknown as PlayoffMatchRow[]);
+    return Ok(((data ?? []) as unknown as PlayoffMatchQueryRow[]).map(({playoff_brackets, ...row}) => ({
+        ...row,
+        playoff_bracket: (Array.isArray(playoff_brackets) ? playoff_brackets[0] : playoff_brackets) ?? null,
+    })));
 }
 
 export async function findWeekMatchCountsBySeason(
