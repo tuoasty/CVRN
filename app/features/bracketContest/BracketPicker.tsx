@@ -43,6 +43,7 @@ import {PickMatchCard, PickMatchCardSkeleton, sourceLabel, type PickRow} from ".
 import {PickRounds} from "./PickRounds";
 import {GradedBracket, OwnGradedSkeleton} from "./GradedBracket";
 import {LeaderboardButton} from "./LeaderboardButton";
+import {ShareBracketButton} from "./ShareBracketButton";
 
 type Props = {
     brackets: PlayoffBracket[];
@@ -312,7 +313,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                         </div>
                     )}
                     {status === "open" && signedIn && (
-                        <div className="flex gap-3">
+                        <div className="flex flex-wrap gap-3">
                             {!published && (
                                 <Button variant="outline" onClick={() => void save(false)} disabled={saving || !dirty}>
                                     Save draft
@@ -321,6 +322,7 @@ export function BracketPicker({brackets, matches, teams}: Props) {
                             <Button onClick={() => void save(true)} disabled={saving || !complete || (published && !dirty)}>
                                 {published ? "Republish" : "Publish"}
                             </Button>
+                            {published && entry && <ShareBracketButton entryId={entry.id} />}
                             <LeaderboardButton />
                         </div>
                     )}

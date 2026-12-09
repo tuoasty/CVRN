@@ -11,8 +11,6 @@ import {Button} from "@/app/components/ui/button";
 import {Skeleton} from "@/app/components/ui/skeleton";
 import {BracketCanvas} from "@/app/features/playoffs/BracketCanvas";
 import {useBracketContestEntry} from "@/app/hooks/useBracketContest";
-import {toast} from "@/app/utils/toast";
-import {clientLogger} from "@/app/utils/clientLogger";
 import {buildPickGraph, entrySeeds, prunePicks, resolveSlots} from "@/shared/bracketContest/pickGraph";
 import {buildActualState, buildScoringModel, scoreEntry} from "@/shared/bracketContest/scoring";
 import {GRADED_FOOTER_HEIGHT, GradedMatchCard} from "./GradedMatchCard";
@@ -20,6 +18,7 @@ import {LeaderboardButton} from "./LeaderboardButton";
 import {PickMatchCardSkeleton, sourceLabel, type PickRow} from "./PickMatchCard";
 import {PickRounds} from "./PickRounds";
 import {ProfileAvatar} from "./ProfileAvatar";
+import {ShareBracketButton} from "./ShareBracketButton";
 
 type Props = {
     entryId: string;
@@ -30,24 +29,10 @@ type Props = {
 
 const NOT_SETTLED = () => false;
 
-function OwnActions({shareHref}: {shareHref?: string}) {
-    const copyLink = async () => {
-        try {
-            await navigator.clipboard.writeText(`${window.location.origin}${shareHref}`);
-            toast.success("Link copied");
-        } catch (error) {
-            clientLogger.error("GradedBracket", "Copy bracket link failed", {shareHref, error});
-            toast.error("Could not copy the link");
-        }
-    };
-
+function OwnActions({entryId}: {entryId?: string}) {
     return (
         <div className="flex justify-end gap-3">
-            {shareHref && (
-                <Button variant="outline" className="h-11 md:h-9" onClick={() => void copyLink()}>
-                    Share link
-                </Button>
-            )}
+            {entryId && <ShareBracketButton entryId={entryId} />}
             <LeaderboardButton />
         </div>
     );
@@ -62,7 +47,7 @@ export function GradedBracket({entryId, brackets, matches, teams, own = false, a
     const {entry, isLoading, notClosed, notPublic, error, retry} = useBracketContestEntry(season.id, entryId, !!adminHref);
     const contestHref = `/${region.code.toLowerCase()}/${season.slug}/bracket`;
 
-    const back = own ? <OwnActions shareHref={`${contestHref}/${entryId}`} /> : (
+    const back = own ? <OwnActions entryId={entryId} /> : (
         <Link
             href={adminHref ?? (notClosed ? contestHref : `${contestHref}/leaderboard`)}
             className="inline-flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground underline-offset-4 hover:text-foreground hover:underline md:min-h-6"
