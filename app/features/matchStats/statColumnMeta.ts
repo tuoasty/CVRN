@@ -166,6 +166,7 @@ export const DETAILED_COLUMNS: StatColumn[] = [
     countCol("kill_blocks", "KB", "Blocks", "Kill blocks"),
     countCol("block_touches", "BT", "Blocks", "Block touches"),
     countCol("total_blocks", "B", "Blocks", "Total blocks"),
+    countCol("block_errors", "BE", "Blocks", "Blocking errors"),
     KB_PCT,
 
     countCol("digs", "DIG", "Receive", "Digs"),

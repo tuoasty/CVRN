@@ -32,6 +32,8 @@ export const STAT_HEADERS: Record<string, keyof StatCounts> = {
   "misc errors": "misc_errors",
   "receiving errors": "receive_errors",
   "receive errors": "receive_errors",
+  "blocking errors": "block_errors",
+  "block errors": "block_errors",
 };
 
 export const STAT_KEYS = Array.from(new Set(Object.values(STAT_HEADERS)));
@@ -41,6 +43,7 @@ export const OPTIONAL_STAT_KEYS = new Set<keyof StatCounts>([
   "jump_serve_aces",
   "float_aces",
   "receive_errors",
+  "block_errors",
 ]);
 
 export function buildHeaderMap(rows: string[][]): {

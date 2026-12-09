@@ -226,6 +226,32 @@ describe('parseMatchSet — retired Aces column', () => {
   })
 })
 
+describe('parseMatchSet — Blocking Errors column', () => {
+  it('reads Blocking Errors by header wherever the column sits', () => {
+    const cols = ['Blocking Errors', ...STAT_COLS]
+    const { sections, errors } = parseMatchSet([
+      ['Players', ...cols],
+      ['Garuda', ...cols.map(() => '')],
+      ['budi', '4', ...STAT_COLS.map((_, i) => String(i))],
+    ], 1)
+
+    expect(errors).toHaveLength(0)
+    expect(sections[0].lines[0].counts.block_errors).toBe(4)
+    expect(sections[0].lines[0].counts.misc_errors).toBe(17)
+  })
+
+  it('defaults block_errors to 0 for sheets without the column', () => {
+    const { sections, errors } = parseMatchSet([
+      HEADER,
+      label('Garuda'),
+      player('budi'),
+    ], 1)
+
+    expect(errors).toHaveLength(0)
+    expect(sections[0].lines[0].counts.block_errors).toBe(0)
+  })
+})
+
 describe('parseMatchSet — POS column', () => {
   const HEADER_POS = ['Players', 'POS', ...STAT_COLS]
   const playerPos = (name: string, pos: string) =>

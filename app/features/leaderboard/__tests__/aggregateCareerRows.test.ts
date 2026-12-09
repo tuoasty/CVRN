@@ -123,6 +123,27 @@ describe("aggregateCareerRows", () => {
         expect(career.seasons_played).toBe(2);
     });
 
+    it("takes career errors from each season's errors_total, so receive and block errors count", () => {
+        const [career] = aggregateCareerRows([
+            row({
+                season_slug: "s1",
+                season_start_date: "2025-01-01",
+                sets_played: 10,
+                spiking_errors_total: 2,
+                errors_total: 7,
+            }),
+            row({
+                season_slug: "s2",
+                season_start_date: "2025-06-01",
+                sets_played: 10,
+                misc_errors_total: 1,
+                errors_total: 3,
+            }),
+        ]);
+
+        expect(career.errors_per_set).toBeCloseTo(10 / 20, 2);
+    });
+
     it("sums the split ace totals and derives their per-set rates", () => {
         const [career] = aggregateCareerRows([
             row({

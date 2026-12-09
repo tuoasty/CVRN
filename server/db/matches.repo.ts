@@ -551,7 +551,7 @@ export async function findDashboardMatchRows(
 const PLAYED_STATS_FILTER = [
     "ape_kills", "ape_attempts", "delay_kills", "quick_kills", "wipes_tools", "kill_attempts", "spiking_errors",
     "assists", "setting_errors", "kill_blocks", "block_touches", "serve_receives", "digs", "block_follows",
-    "dives", "aces", "jump_serve_aces", "float_aces", "service_errors", "misc_errors", "receive_errors",
+    "dives", "aces", "jump_serve_aces", "float_aces", "service_errors", "misc_errors", "receive_errors", "block_errors",
 ].map(column => `${column}.gt.0`).join(",");
 
 const PLAYED_STATS_PAGE_SIZE = 1000;

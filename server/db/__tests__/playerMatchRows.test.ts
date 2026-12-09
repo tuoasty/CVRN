@@ -5,7 +5,7 @@ import {findMatchIdsWithStats, findPlayerOwnMatchRows} from "../matches.repo";
 const STAT_COLUMNS = [
     "ape_kills", "ape_attempts", "delay_kills", "quick_kills", "wipes_tools", "kill_attempts", "spiking_errors",
     "assists", "setting_errors", "kill_blocks", "block_touches", "serve_receives", "digs", "block_follows",
-    "dives", "aces", "jump_serve_aces", "float_aces", "service_errors", "misc_errors", "receive_errors",
+    "dives", "aces", "jump_serve_aces", "float_aces", "service_errors", "misc_errors", "receive_errors", "block_errors",
 ];
 
 function stubClient(rows: Record<string, unknown>[]) {
