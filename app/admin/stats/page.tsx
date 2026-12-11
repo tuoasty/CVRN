@@ -186,7 +186,7 @@ export default function AdminStatsPage() {
     );
 
     return (
-        <div className="admin-container">
+        <div className="page-bleed py-6">
             <div className="admin-section">
                 <div className="flex flex-wrap items-start justify-between gap-4">
                     <div>

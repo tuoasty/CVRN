@@ -3,7 +3,7 @@ import { ChevronLeft } from "lucide-react";
 
 export default function MatchDetailLoading() {
     return (
-        <div className="page-wide py-6 space-y-4">
+        <div className="page-bleed py-6 space-y-4">
             <div className="flex items-center gap-1 text-xs text-muted-foreground">
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <Skeleton className="h-3.5 w-20 rounded-sm" />

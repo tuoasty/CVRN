@@ -30,7 +30,7 @@ export default async function AdminMatchDetailPage({params}: PageProps) {
     const extras = await loadMatchExtras(result.value);
 
     return (
-        <div className="admin-container">
+        <div className="page-bleed py-6">
             <div className="admin-section">
                 <div className="flex items-center justify-between pb-4">
                     <Link href="/admin/stats">

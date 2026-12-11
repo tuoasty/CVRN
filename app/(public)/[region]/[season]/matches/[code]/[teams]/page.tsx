@@ -30,7 +30,7 @@ export default async function MatchDetailPage({ params }: PageProps) {
     const extras = await loadMatchExtras(detail);
 
     return (
-        <div className="page-wide py-6">
+        <div className="page-bleed py-6">
             <BackButton />
             <div className="mt-4">
                 <MatchDetailContent detail={detail} extras={extras} />
