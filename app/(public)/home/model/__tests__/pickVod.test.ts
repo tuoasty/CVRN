@@ -21,6 +21,14 @@ describe("pickVod", () => {
         expect(out?.match.match.id).toBe(older.match.id);
     });
 
+    it("prefers a VOD whose match has only a Results graphic", () => {
+        const newer = done("2026-11-11T19:00:00Z");
+        const older = done("2026-11-08T19:00:00Z");
+        const posts = [vod(newer.match.id), vod(older.match.id), makePost({type: "results", match_id: older.match.id})];
+        const out = pickVod({phase: "regular", now: NOW, completed: [newer, older], posts, heroMatchIds: new Set()});
+        expect(out?.match.match.id).toBe(older.match.id);
+    });
+
     it("picks the newest when no VOD match has a GFX", () => {
         const newer = done("2026-11-11T19:00:00Z");
         const older = done("2026-11-08T19:00:00Z");

@@ -1,6 +1,6 @@
 import "server-only";
 import type {PlayerMatchStatTotal, Region, Standing} from "@/shared/types/db";
-import type {MatchWithDetails} from "@/server/domains/match";
+import type {MatchMvp, MatchWithDetails} from "@/server/domains/match";
 import type {MediaPost} from "@/server/domains/media";
 import type {LeaderboardIdentity, LeaderboardStatRow} from "@/server/domains/player";
 import type {TeamWithRegion} from "@/server/domains/team";
@@ -8,6 +8,7 @@ import type {SeasonAwardEntryWithPlayer, SeasonPodiumEntryWithTeam, SeasonWithPl
 import type {ArticleListItem} from "@/server/domains/article";
 import type {PlayerSeasonMembership} from "@/server/db/players.repo";
 import type {PositionCode} from "@/shared/volleyball/positions";
+import {isMvpVisible} from "@/shared/volleyball/matchResult";
 import {getRegionTimezone} from "@/app/utils/timezoneOptions";
 import {getMatchTypeLabel} from "@/app/utils/matchLabel";
 import {isPlayoffRound, roundLabelLong, roundLabelShort} from "@/app/utils/playoffRounds";
@@ -48,6 +49,7 @@ export interface HomeInput {
     articles: ArticleListItem[];
     people: Map<string, HomePerson>;
     memberships: PlayerSeasonMembership[];
+    mvps: MatchMvp[];
 }
 
 const STAT_MATCH_WINDOW = 30;
@@ -67,7 +69,7 @@ function roundMatches(completed: MatchWithDetails[], roundKey: string | null): M
 
 export function statMatchIdsFor(completed: MatchWithDetails[], posts: MediaPost[], seasonId: string): string[] {
     const ids = new Set(completed.slice(0, STAT_MATCH_WINDOW).map(m => m.match.id));
-    const withGfx = new Set(posts.filter(p => p.type === "gfx" && p.match_id).map(p => p.match_id as string));
+    const withGfx = new Set(posts.filter(p => (p.type === "gfx" || p.type === "results") && p.match_id).map(p => p.match_id as string));
     for (const m of completed) {
         if (withGfx.has(m.match.id)) ids.add(m.match.id);
     }
@@ -191,6 +193,8 @@ export function buildHomeView(input: HomeInput): HomeView {
         championTeamId,
     });
 
+    const mvpByMatch = new Map(input.mvps.map(v => [v.matchId, v]));
+
     const toHero = (c: HeroCandidate): HeroItem | null => {
         if (c.kind === "match") {
             const m = c.match;
@@ -200,6 +204,7 @@ export function buildHomeView(input: HomeInput): HomeView {
             const isFinal = m.match.status === "completed";
             const when = formatWhen(m.match.scheduled_at, timeZone, now);
             const href = matchHref(m);
+            const mvp = mvpByMatch.get(m.match.id);
             return {
                 kind: "match",
                 key: c.post.id,
@@ -229,6 +234,9 @@ export function buildHomeView(input: HomeInput): HomeView {
                     resolvePlayer,
                     teamName: id => teamById.get(id)?.name ?? null,
                 }),
+                mvp: mvp && isMvpVisible(m.match, mvp)
+                    ? {name: mvp.name, href: buildPublicPlayerHref(mvp.username), avatarUrl: mvp.avatarUrl}
+                    : null,
                 href,
             };
         }

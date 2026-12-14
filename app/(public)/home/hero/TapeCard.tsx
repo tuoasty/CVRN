@@ -1,6 +1,7 @@
 import Link from "next/link";
 import {cn} from "@/lib/utils";
 import {PlayerAvatar, TeamMark, TodayMark} from "../sections/TeamMark";
+import {MvpLine} from "@/app/features/matches/MvpLine";
 import {Tooltip, TooltipContent, TooltipProvider, TooltipTrigger} from "@/app/components/ui/tooltip";
 import type {FormEntry, HeroItem, LeaderCell, StatCell, Tape, WeekResult} from "../model/types";
 
@@ -159,6 +160,7 @@ function MatchCard({item}: {item: MatchItem}) {
                     {item.setScores.map(s => `${s.home}-${s.away}`).join("   ")}
                 </div>
             )}
+            {item.mvp && <MvpLine mvp={item.mvp} />}
             <div className="mt-2">
                 <TapeRows tape={item.tape} />
             </div>

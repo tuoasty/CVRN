@@ -24,7 +24,7 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Matches",
         description:
             "Match lists, schedules, match detail pages, box scores, standings and playoff rounds. Widest blast radius.",
-        readCount: 25,
+        readCount: 26,
         affects: "Matches, match detail, standings, playoffs, home, bracket contest leaderboard and brackets",
     },
     [CACHE_TAGS.playoffs]: {
@@ -43,7 +43,7 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Players",
         description:
             "Player profiles, avatars, and rosters. Also backs the identity (names, avatars, team logos) joined onto both leaderboards.",
-        readCount: 18,
+        readCount: 19,
         affects: "Players, player detail, teams, match detail, archive, leaderboards, records",
     },
     [CACHE_TAGS.seasons]: {
@@ -60,9 +60,9 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
     },
     [CACHE_TAGS.media]: {
         label: "Media",
-        description: "Media posts, including the GFX and VOD attached to a match.",
-        readCount: 6,
-        affects: "Media page, home sidebar, match detail",
+        description: "Media posts, including the Pick'ems GFX, VOD, Results GFX and MVP attached to a match.",
+        readCount: 7,
+        affects: "Home, media page, match detail, team detail",
     },
     [CACHE_TAGS.articles]: {
         label: "Articles",

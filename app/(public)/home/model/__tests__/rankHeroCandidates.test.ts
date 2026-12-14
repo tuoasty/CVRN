@@ -17,6 +17,10 @@ function gfxFor(m: MatchWithDetails, o: Partial<MediaPost> = {}): MediaPost {
     return makePost({type: "gfx", match_id: m.match.id, ...o});
 }
 
+function resultsFor(m: MatchWithDetails, o: Partial<MediaPost> = {}): MediaPost {
+    return makePost({type: "results", match_id: m.match.id, ...o});
+}
+
 function run(o: {
     phase?: SeasonPhase;
     upcoming?: MatchWithDetails[];
@@ -137,5 +141,45 @@ describe("rankHeroCandidates", () => {
 
     it("completed with neither yields no champion candidate", () => {
         expect(run({phase: "completed", championTeamId: null})).toEqual([]);
+    });
+
+    it("uses Results when a completed match has no Pick'ems graphic", () => {
+        const done = makeMatch({status: "completed", scheduled_at: at(-2 * DAY)});
+        const results = resultsFor(done);
+        const out = run({completed: [done], posts: [results]});
+        expect(out.map(c => c.kind)).toEqual(["match"]);
+        expect(ids(out)).toEqual([results.id]);
+    });
+
+    it("keeps Pick'ems over Results, whatever the post order", () => {
+        const done = makeMatch({status: "completed", scheduled_at: at(-2 * DAY)});
+        const pickems = gfxFor(done);
+        const results = resultsFor(done);
+        expect(ids(run({completed: [done], posts: [pickems, results]}))).toEqual([pickems.id]);
+        expect(ids(run({completed: [done], posts: [results, pickems]}))).toEqual([pickems.id]);
+    });
+
+    it("orders by the date of the graphic shown", () => {
+        const done = makeMatch({status: "completed", scheduled_at: at(-2 * DAY)});
+        const pickems = gfxFor(done, {published_at: "2026-11-01T00:00:00Z"});
+        const results = resultsFor(done, {published_at: "2026-11-11T00:00:00Z"});
+        const potw = makePost({type: "potw", player_id: "p1", published_at: "2026-11-05T00:00:00Z"});
+        expect(ids(run({completed: [done], posts: [pickems, results, potw]}))).toEqual([potw.id, pickems.id]);
+    });
+
+    it("ignores Results on an upcoming match", () => {
+        const next = makeMatch({scheduled_at: at(DAY)});
+        expect(run({upcoming: [next], posts: [resultsFor(next)]})).toEqual([]);
+    });
+
+    it("ignores Results on a forfeit", () => {
+        const forfeit = makeMatch({status: "completed", is_forfeit: true, scheduled_at: at(-2 * DAY)});
+        expect(run({completed: [forfeit], posts: [resultsFor(forfeit)]})).toEqual([]);
+    });
+
+    it("uses Results for playoff matches in a completed season", () => {
+        const gf = makeMatch({status: "completed", match_type: "playoffs", scheduled_at: at(-3 * DAY), round: "grand_final"});
+        const results = resultsFor(gf);
+        expect(ids(run({phase: "completed", completed: [gf], posts: [results]}))).toEqual([results.id]);
     });
 });

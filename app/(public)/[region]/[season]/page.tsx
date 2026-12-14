@@ -20,6 +20,7 @@ import {
     getCachedMatchStatTotals,
     getCachedPlayersByIds,
     getCachedPlayerSeasonMemberships,
+    getCachedSeasonMatchMvps,
     playerIdsCacheKey,
 } from "@/server/cache/publicReads";
 import { safeDecodeURIComponent } from "@/app/utils/decodeURI";
@@ -45,7 +46,7 @@ export default async function Page({ params }: PageProps) {
     const now = new Date();
     const isCompleted = getSeasonPhase(seasonRecord, now) === "completed";
 
-    const [teams, upcoming, completed, posts, standings, leaderRows, identity, podium, awards, seasons, regions, articles] =
+    const [teams, upcoming, completed, posts, standings, leaderRows, identity, podium, awards, seasons, regions, articles, mvps] =
         await Promise.all([
             getCachedTeamsWithRegionsIncludingInactive(),
             getCachedSeasonUpcomingMatches(seasonRecord.id),
@@ -59,6 +60,7 @@ export default async function Page({ params }: PageProps) {
             getCachedSeasons(),
             getCachedRegions(),
             getCachedPublishedArticles(),
+            getCachedSeasonMatchMvps(seasonRecord.id),
         ]);
 
     const [matchTotals, players, memberships] = await Promise.all([
@@ -90,6 +92,7 @@ export default async function Page({ params }: PageProps) {
         articles,
         people,
         memberships,
+        mvps,
     });
 
     return <HomePage view={view} seasonLabel={seasonRecord.name} />;
