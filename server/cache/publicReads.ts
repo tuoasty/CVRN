@@ -62,7 +62,7 @@ import {
 import type {MatchWithDetails, PlayerRecentMatch, SeasonPlayoffSchedule} from "@/server/domains/match";
 import {getSeasonPodium, getSeasonAwards} from "@/server/domains/season";
 import {getMatchStatTotalsByMatchIds} from "@/server/domains/matchStats";
-import {getAllMediaPosts} from "@/server/domains/media";
+import {getPublicMediaPosts} from "@/server/domains/media";
 import {getPublishedArticles, getArticleBySlug} from "@/server/domains/article";
 import {getPublishedUpdateLogIndex, getPublishedUpdateLog} from "@/server/domains/updateLog";
 import {getGameDatasetPayloads, getPublicInformation} from "@/server/domains/gameData";
@@ -472,9 +472,9 @@ export const getCachedSeasonPodium = unstable_cache(
 );
 
 export const getCachedAllMediaPosts = unstable_cache(
-    async () => unwrap(await getAllMediaPosts(createPublicClient(), {}), "getCachedAllMediaPosts"),
+    async () => unwrap(await getPublicMediaPosts(createPublicClient()), "getCachedAllMediaPosts"),
     ["public:media-posts"],
-    {tags: [CACHE_TAGS.media], revalidate: PUBLIC_REVALIDATE_SECONDS},
+    {tags: [CACHE_TAGS.media, CACHE_TAGS.matches], revalidate: PUBLIC_REVALIDATE_SECONDS},
 );
 
 export const getCachedPublishedArticles = unstable_cache(

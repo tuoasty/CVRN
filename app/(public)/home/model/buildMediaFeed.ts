@@ -5,6 +5,7 @@ export function buildMediaFeed(posts: MediaPost[], excludeIds: Set<string>, limi
     const visible = posts.filter(p =>
         p.type !== "article" &&
         p.type !== "clip" &&
+        p.type !== "results" &&
         !excludeIds.has(p.id) &&
         (!!p.image_url || (!!p.video_url && !!getYoutubeId(p.video_url))),
     );

@@ -24,6 +24,9 @@ export async function togglePinMediaPost(
     postType: string,
 ): Promise<Result<MediaPost>> {
     if (pin) {
+        if (postType === 'results') {
+            return Err({ message: 'Results graphics cannot be pinned.', code: 'VALIDATION_ERROR' })
+        }
         const bucket = toBucket(postType)
         if (bucket) {
             const countResult = await countPinnedByTypes(supabase, BUCKETS[bucket].types)

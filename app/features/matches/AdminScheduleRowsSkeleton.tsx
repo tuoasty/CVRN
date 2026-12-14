@@ -7,8 +7,8 @@ export default function AdminScheduleRowsSkeleton({ rows = 6 }: { rows?: number 
                 <div
                     key={i}
                     className="panel px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-2
-                               lg:grid lg:grid-cols-[180px_minmax(0,1fr)_176px]
-                               xl:grid-cols-[180px_minmax(0,1fr)_240px_176px]"
+                               lg:grid lg:grid-cols-[180px_minmax(0,1fr)_204px]
+                               xl:grid-cols-[180px_minmax(0,1fr)_240px_204px]"
                 >
                     <div className="w-[180px] shrink-0 flex flex-col gap-1">
                         <div className="flex items-center gap-1.5">
@@ -37,8 +37,8 @@ export default function AdminScheduleRowsSkeleton({ rows = 6 }: { rows?: number 
                         ))}
                     </div>
 
-                    <div className="flex items-center justify-end gap-0.5 shrink-0 ml-auto lg:ml-0 lg:w-[176px]">
-                        {[0, 1, 2, 3, 4].map(c => (
+                    <div className="flex items-center justify-end gap-0.5 shrink-0 ml-auto lg:ml-0 lg:w-[204px]">
+                        {[0, 1, 2, 3, 4, 5].map(c => (
                             <Skeleton key={c} className="h-10 w-10 sm:h-8 sm:w-8 rounded-sm" />
                         ))}
                     </div>

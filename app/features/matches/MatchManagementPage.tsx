@@ -9,6 +9,8 @@ import { useDefaultWeekForSeason, useSeasonPlayoffSchedule, useWeekMatchCounts, 
 import { useTeamsByIds } from "@/app/hooks/useTeams";
 import { useStandings } from "@/app/hooks/useStandings";
 import { useAllMediaPosts } from "@/app/hooks/useMediaPosts";
+import { useSeasonMatchMvps } from "@/app/hooks/useMatchMvps";
+import { isMvpVisible } from "@/shared/volleyball/matchResult";
 import { useAdminContextStore } from "@/app/stores/adminContextStore";
 import { useAdminReady } from "@/app/admin/AdminReadyContext";
 import { useHasGroup } from "@/app/admin/AdminRoleProvider";
@@ -76,13 +78,16 @@ export default function MatchManagementPage() {
     const { standings } = useStandings(selectedSeasonId ?? undefined, season?.region_id);
 
     const { posts } = useAllMediaPosts();
+    const { mvpByMatch } = useSeasonMatchMvps(selectedSeasonId);
     const mediaByMatch = useMemo(() => {
-        const map = new Map<string, { gfx: MediaPost | null; vod: MediaPost | null }>();
+        const map = new Map<string, { gfx: MediaPost | null; vod: MediaPost | null; results: MediaPost | null }>();
         for (const post of posts) {
-            if (!post.match_id || (post.type !== "gfx" && post.type !== "video")) continue;
-            const entry = map.get(post.match_id) ?? { gfx: null, vod: null };
+            if (!post.match_id) continue;
+            if (post.type !== "gfx" && post.type !== "video" && post.type !== "results") continue;
+            const entry = map.get(post.match_id) ?? { gfx: null, vod: null, results: null };
             if (post.type === "gfx") entry.gfx ??= post;
-            else entry.vod ??= post;
+            else if (post.type === "video") entry.vod ??= post;
+            else entry.results ??= post;
             map.set(post.match_id, entry);
         }
         return map;
@@ -181,14 +186,15 @@ export default function MatchManagementPage() {
                                 renderActions={row => {
                                     const details = detailsById.get(row.matchId);
                                     if (!details) return null;
+                                    const mvp = mvpByMatch.get(row.matchId) ?? null;
                                     return (
                                         <AdminRowActions
                                             row={row}
                                             details={details}
-                                            seasonId={selectedSeasonId}
                                             regionCode={regionCode}
                                             kind={kind}
                                             media={mediaByMatch.get(row.matchId)}
+                                            mvp={isMvpVisible(details.match, mvp) ? mvp : null}
                                             mediaTitle={buildMatchMediaTitle({
                                                 homeTeamName: row.home.name,
                                                 awayTeamName: row.away.name,

@@ -32,7 +32,7 @@ export const AssignMediaToMatchSchema = z.object({
 export type AssignMediaToMatchInput = z.infer<typeof AssignMediaToMatchSchema>
 
 export const GetAllMediaSchema = z.object({
-    type:     z.enum(['gfx', 'video', 'news', 'recap', 'clip', 'totw', 'potw', 'champion', 'feature']).optional(),
+    type:     z.enum(['gfx', 'video', 'news', 'recap', 'clip', 'totw', 'potw', 'champion', 'feature', 'results']).optional(),
     matchId:  z.string().uuid().optional(),
     teamId:   z.string().uuid().optional(),
     playerId: z.string().uuid().optional(),

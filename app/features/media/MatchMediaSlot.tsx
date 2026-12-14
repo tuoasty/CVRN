@@ -21,10 +21,12 @@ import AuthorPicker, { type AuthorSelection } from '@/app/features/media/AuthorP
 import ImageDropzone from '@/app/features/media/ImageDropzone'
 import type { MatchMediaSlot as Slot, MediaPost } from '@/server/domains/media'
 
-const SLOT_LABELS: Record<Slot, string> = { gfx: 'GFX', video: 'VOD' }
+type BasicSlot = Exclude<Slot, 'results'>
+
+const SLOT_LABELS: Record<BasicSlot, string> = { gfx: "Pick'ems", video: 'VOD' }
 
 interface MatchMediaSlotProps {
-    slot: Slot
+    slot: BasicSlot
     matchId: string
     current: MediaPost | null
     onChanged: () => void
@@ -41,7 +43,7 @@ export default function MatchMediaSlotPanel({ slot, matchId, current, onChanged,
     return <EmptySlot slot={slot} label={label} matchId={matchId} onChanged={onChanged} defaultTitle={defaultTitle} />
 }
 
-function FilledSlot({ label, post, onChanged }: { label: string; post: MediaPost; onChanged: () => void }) {
+export function FilledSlot({ label, post, onChanged }: { label: string; post: MediaPost; onChanged: () => void }) {
     const [removing, setRemoving] = useState(false)
     const [deleting, setDeleting] = useState(false)
     const [confirmDelete, setConfirmDelete] = useState(false)
@@ -127,7 +129,15 @@ function FilledSlot({ label, post, onChanged }: { label: string; post: MediaPost
     )
 }
 
-function EmptySlot({ slot, label, matchId, onChanged, defaultTitle }: { slot: Slot; label: string; matchId: string; onChanged: () => void; defaultTitle?: string }) {
+function EmptySlot({ slot, label, matchId, onChanged, defaultTitle }: { slot: BasicSlot; label: string; matchId: string; onChanged: () => void; defaultTitle?: string }) {
+    async function handlePick(postId: string): Promise<boolean> {
+        const result = await assignMediaToMatch(postId, matchId)
+        if (!result.ok) { toast.error(errorCodeToUserMessage(result.error.code)); return false }
+        toast.success(`${label} attached`)
+        onChanged()
+        return true
+    }
+
     return (
         <div className="space-y-2">
             <Label>{label}</Label>
@@ -140,14 +150,14 @@ function EmptySlot({ slot, label, matchId, onChanged, defaultTitle }: { slot: Sl
                     <CreateForSlot slot={slot} label={label} matchId={matchId} onChanged={onChanged} defaultTitle={defaultTitle} />
                 </TabsContent>
                 <TabsContent value="existing" className="mt-0">
-                    <PickExisting slot={slot} label={label} matchId={matchId} onChanged={onChanged} />
+                    <PickExisting slot={slot} label={label} onPick={handlePick} />
                 </TabsContent>
             </Tabs>
         </div>
     )
 }
 
-function PickExisting({ slot, label, matchId, onChanged }: { slot: Slot; label: string; matchId: string; onChanged: () => void }) {
+export function PickExisting({ slot, label, onPick }: { slot: Slot; label: string; onPick: (postId: string) => Promise<boolean> }) {
     const { posts, isLoading } = useAllMediaPosts()
     const [search, setSearch] = useState('')
     const [assigning, setAssigning] = useState<string | null>(null)
@@ -162,10 +172,7 @@ function PickExisting({ slot, label, matchId, onChanged }: { slot: Slot; label: 
     async function handlePick(postId: string) {
         setAssigning(postId)
         try {
-            const result = await assignMediaToMatch(postId, matchId)
-            if (!result.ok) { toast.error(errorCodeToUserMessage(result.error.code)); return }
-            toast.success(`${label} attached`)
-            onChanged()
+            await onPick(postId)
         } finally {
             setAssigning(null)
         }
@@ -213,7 +220,7 @@ function PickExisting({ slot, label, matchId, onChanged }: { slot: Slot; label: 
     )
 }
 
-function CreateForSlot({ slot, label, matchId, onChanged, defaultTitle }: { slot: Slot; label: string; matchId: string; onChanged: () => void; defaultTitle?: string }) {
+function CreateForSlot({ slot, label, matchId, onChanged, defaultTitle }: { slot: BasicSlot; label: string; matchId: string; onChanged: () => void; defaultTitle?: string }) {
     const [title, setTitle] = useState(defaultTitle ?? '')
     const [videoUrl, setVideoUrl] = useState('')
     const [author, setAuthor] = useState<AuthorSelection | null>(null)
@@ -240,7 +247,7 @@ function CreateForSlot({ slot, label, matchId, onChanged, defaultTitle }: { slot
     async function handleSubmit(e: React.FormEvent) {
         e.preventDefault()
         if (!title.trim()) { toast.error('Title is required'); return }
-        if (slot === 'gfx' && !imageFile) { toast.error('Image is required for GFX posts'); return }
+        if (slot === 'gfx' && !imageFile) { toast.error('Image is required'); return }
         if (slot === 'video' && !videoUrl.trim()) { toast.error('URL is required'); return }
 
         setLoading(true)

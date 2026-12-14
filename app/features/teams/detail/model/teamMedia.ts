@@ -28,6 +28,7 @@ const TYPE_LABEL: Record<MediaPost["type"], string> = {
     article: "Article",
     champion: "Champion",
     feature: "Feature",
+    results: "Results",
 };
 
 function roundText(roundKey: string | null): string | null {
@@ -46,6 +47,6 @@ export type MediaOpen = "video" | "image" | null;
 
 export function mediaOpenKind(post: MediaPost): MediaOpen {
     if ((post.type === "video" || post.type === "feature" || post.type === "recap") && post.video_url) return "video";
-    if ((post.type === "gfx" || post.type === "totw" || post.type === "potw") && post.image_url) return "image";
+    if ((post.type === "gfx" || post.type === "totw" || post.type === "potw" || post.type === "results") && post.image_url) return "image";
     return null;
 }

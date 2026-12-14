@@ -284,11 +284,11 @@ export default function ManageMatchDialog({
                                     <p>This will permanently delete all match data including:</p>
                                     <ul className="list-disc list-inside mt-2 space-y-1">
                                         <li>All set scores and match results</li>
-                                        <li>Match MVP and Loser MVP assignments</li>
                                         <li>LVR calculations</li>
                                         <li>All assigned officials (referees and media)</li>
                                         <li>Match schedule</li>
                                     </ul>
+                                    <p className="mt-3">The MVP, graphics and VOD stay attached to the match.</p>
                                     <p className="mt-3 font-semibold">The match will be reset to pending status. This action cannot be undone.</p>
                                     <PickemClosedWarning matchId={matchId} enabled={voidDialogOpen} action="void" className="mt-3" />
                                 </div>

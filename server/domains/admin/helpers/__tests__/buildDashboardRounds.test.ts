@@ -25,6 +25,7 @@ function row(overrides: Partial<DashboardMatchRow> = {}): DashboardMatchRow {
         scheduled_at: at(-DAY),
         home_team_id: "home",
         away_team_id: "away",
+        is_forfeit: false,
         playoff_round: null,
         ...overrides,
     };

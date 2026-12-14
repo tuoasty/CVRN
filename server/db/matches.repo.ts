@@ -169,8 +169,6 @@ export async function rpcCompleteMatch(
         homeBonus: number | null;
         awayBonus: number | null;
         pointDiff: number | null;
-        mvpPlayerId: string | null;
-        loserMvpPlayerId: string | null;
         isForfeit: boolean;
         scheduledAt: string | null;
     }
@@ -188,8 +186,6 @@ export async function rpcCompleteMatch(
         p_home_bonus:          params.homeBonus        ?? undefined,
         p_away_bonus:          params.awayBonus        ?? undefined,
         p_point_diff:          params.pointDiff        ?? undefined,
-        p_mvp_player_id:       params.mvpPlayerId      ?? undefined,
-        p_loser_mvp_player_id: params.loserMvpPlayerId ?? undefined,
         p_scheduled_at:        params.scheduledAt      ?? undefined,
     });
     if (error) return Err(serializeError(error, "DB_ERROR"));
@@ -232,8 +228,6 @@ export async function rpcReapplyMatchResult(
         homeBonus: number | null;
         awayBonus: number | null;
         pointDiff: number | null;
-        mvpPlayerId: string | null;
-        loserMvpPlayerId: string | null;
         isForfeit: boolean;
     }
 ): Promise<Result<Match>> {
@@ -250,8 +244,6 @@ export async function rpcReapplyMatchResult(
         p_home_bonus:          params.homeBonus        ?? undefined,
         p_away_bonus:          params.awayBonus        ?? undefined,
         p_point_diff:          params.pointDiff        ?? undefined,
-        p_mvp_player_id:       params.mvpPlayerId      ?? undefined,
-        p_loser_mvp_player_id: params.loserMvpPlayerId ?? undefined,
     });
     if (error) return Err(serializeError(error, "DB_ERROR"));
     return Ok(data);
@@ -546,7 +538,7 @@ export async function findDashboardMatchRows(
     if (seasonIds.length === 0) return Ok([]);
     const {data, error} = await supabase
         .from("matches")
-        .select("id, season_id, match_type, status, week, match_code, scheduled_at, home_team_id, away_team_id, playoff_brackets (round)")
+        .select("id, season_id, match_type, status, week, match_code, scheduled_at, home_team_id, away_team_id, is_forfeit, playoff_brackets (round)")
         .in("season_id", seasonIds)
         .or(`and(scheduled_at.gte."${fromIso}",scheduled_at.lte."${toIso}"),and(match_type.eq.playoffs,status.neq.completed,home_team_id.not.is.null,away_team_id.not.is.null)`);
     if (error) return Err(serializeError(error, "DB_ERROR"));

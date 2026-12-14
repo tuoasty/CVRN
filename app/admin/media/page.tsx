@@ -20,8 +20,8 @@ import { cn } from '@/lib/utils'
 import { useGroups } from '@/app/admin/AdminRoleProvider'
 import { canWriteMediaType } from '@/shared/auth/mediaAccess'
 
-type FilterType = 'all' | 'gfx' | 'video' | 'feature' | 'news' | 'recap' | 'clip' | 'totw' | 'potw'
-const FILTER_OPTIONS: FilterType[] = ['all', 'gfx', 'video', 'feature', 'clip', 'totw', 'potw', 'news', 'recap']
+type FilterType = 'all' | 'gfx' | 'results' | 'video' | 'feature' | 'news' | 'recap' | 'clip' | 'totw' | 'potw'
+const FILTER_OPTIONS: FilterType[] = ['all', 'gfx', 'results', 'video', 'feature', 'clip', 'totw', 'potw', 'news', 'recap']
 
 export default function AdminMediaPage() {
     const { posts, isLoading } = useAllMediaPosts()

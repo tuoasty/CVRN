@@ -39,7 +39,7 @@ export async function completeMatchService(
 
         const calcResult = validateAndCalculateMatchResult(p, match, methodRes.value);
         if (!calcResult.ok) return calcResult;
-        const { homeSetsWon, awaySetsWon, homeTeamLvr, awayTeamLvr, homeTeamPoints, awayTeamPoints, homeTeamBonus, awayTeamBonus, pointDiff, setsToInsert, matchMvpPlayerId, loserMvpPlayerId } = calcResult.value;
+        const { homeSetsWon, awaySetsWon, homeTeamLvr, awayTeamLvr, homeTeamPoints, awayTeamPoints, homeTeamBonus, awayTeamBonus, pointDiff, setsToInsert } = calcResult.value;
 
         let scheduledAt: string | null = match.scheduled_at ?? null;
 
@@ -77,8 +77,6 @@ export async function completeMatchService(
             homeBonus:       homeTeamBonus,
             awayBonus:       awayTeamBonus,
             pointDiff,
-            mvpPlayerId:     matchMvpPlayerId,
-            loserMvpPlayerId,
             isForfeit:       p.isForfeit || false,
             scheduledAt,
         });

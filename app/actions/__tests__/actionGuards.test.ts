@@ -20,6 +20,7 @@ const PUBLIC_ACTIONS = new Set([
     "getPlayoffRoundCountsAction",
     "getWeekMatchCountsAction",
     "getRecentMatchesAction",
+    "getSeasonMatchMvpsAction",
     "searchOfficialsByNameAction",
     "getMatchOfficialsAction",
     "getMatchOfficialsByTypeAction",

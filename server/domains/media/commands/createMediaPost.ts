@@ -7,7 +7,7 @@ import { BUCKETS, STORAGE_PATHS } from '@/server/storage/storage.paths'
 import { uploadFile, deleteFile } from '@/server/storage/storage.service'
 import { readImageDimensions } from '@/server/storage/imageDimensions'
 import { insertMediaPost } from '@/server/db/mediaPost.repo'
-import { assertMatchSlotFree } from '../helpers/assertMatchSlotFree'
+import { assertMatchSlotFree, isResultsSlotViolation, matchSlotTakenError } from '../helpers/assertMatchSlotFree'
 import { assertChampionSlotFree } from '../helpers/assertChampionSlotFree'
 import { assertRoundSlotFree, isMediaRoundKey, isRoundSlotViolation, roundSlotTakenError } from '../helpers/assertRoundSlotFree'
 import { getYoutubeId } from '@/shared/utils/youtube'
@@ -106,7 +106,16 @@ export async function createMediaPost(supabase: DBClient, p: CreateMediaInput): 
             }
         }
 
-        if (p.matchId && (p.type === 'gfx' || p.type === 'video')) {
+        if (p.type === 'results') {
+            if (!p.matchId) {
+                return Err({ message: 'A Results graphic needs a match', code: 'VALIDATION_ERROR' })
+            }
+            if (!p.imageFile || p.imageFile.size === 0) {
+                return Err({ message: 'Image is required', code: 'VALIDATION_ERROR' })
+            }
+        }
+
+        if (p.matchId && (p.type === 'gfx' || p.type === 'video' || p.type === 'results')) {
             const free = await assertMatchSlotFree(supabase, p.matchId, p.type)
             if (!free.ok) return free
         }
@@ -179,6 +188,9 @@ export async function createMediaPost(supabase: DBClient, p: CreateMediaInput): 
             logger.error({ postId, error: insertResult.error }, 'Failed to insert media post')
             if ((p.type === 'potw' || p.type === 'totw') && isRoundSlotViolation(insertResult.error)) {
                 return Err(roundSlotTakenError(p.type))
+            }
+            if (p.type === 'results' && isResultsSlotViolation(insertResult.error)) {
+                return Err(matchSlotTakenError('results'))
             }
             return insertResult
         }

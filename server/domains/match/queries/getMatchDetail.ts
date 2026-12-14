@@ -9,9 +9,12 @@ import {findTeamsByIdsForMatch} from "@/server/db/teams.repo";
 import {findMatchStatSets, findMatchStatTotals} from "@/server/db/playerMatchStats.repo";
 import {findMatchOfficials} from "@/server/db/matchOfficial.repo";
 import {findAllMediaPosts} from "@/server/db/mediaPost.repo";
+import {findMatchMvp} from "@/server/db/matchMvps.repo";
+import {isMvpVisible} from "@/shared/volleyball/matchResult";
 import type {MediaPost} from "@/server/domains/media";
-import {MatchOfficialEntry} from "../types";
-import {getTeamRosters, RosterAsOf, TeamRosters} from "./getTeamRosters";
+import {MatchMvp, MatchOfficialEntry} from "../types";
+import {getTeamRosters, TeamRosters} from "./getTeamRosters";
+import {rosterAsOfFor} from "../helpers/rosterAsOf";
 import {StandingMethod} from "@/shared/types/standing";
 
 export type MatchDetail = {
@@ -27,6 +30,7 @@ export type MatchDetail = {
     standingMethod: StandingMethod;
 
     mediaPosts: MediaPost[];
+    mvp: MatchMvp | null;
 };
 
 async function loadDetailForMatch(
@@ -36,13 +40,14 @@ async function loadDetailForMatch(
 ): Promise<Result<MatchDetail, SerializableError>> {
     const teamIds = [match.home_team_id, match.away_team_id].filter((id): id is string => !!id);
 
-    const [setsRes, teamsRes, officialsRes, statSetsRes, statTotalsRes, mediaRes] = await Promise.all([
+    const [setsRes, teamsRes, officialsRes, statSetsRes, statTotalsRes, mediaRes, mvpRes] = await Promise.all([
         findMatchSets(supabase, match.id),
         findTeamsByIdsForMatch(supabase, teamIds),
         findMatchOfficials(supabase, match.id),
         findMatchStatSets(supabase, match.id),
         findMatchStatTotals(supabase, match.id),
         findAllMediaPosts(supabase, {matchId: match.id}),
+        findMatchMvp(supabase, match.id),
     ]);
 
     if (!setsRes.ok) return setsRes;
@@ -54,6 +59,10 @@ async function loadDetailForMatch(
     if (!mediaRes.ok) {
         logger.warn({matchId: match.id, error: mediaRes.error}, "Failed to load match media posts");
     }
+    if (!mvpRes.ok) {
+        logger.warn({matchId: match.id, error: mvpRes.error}, "Failed to load match MVP");
+    }
+    const mvp = mvpRes.ok && isMvpVisible(match, mvpRes.value) ? mvpRes.value : null;
 
     const teamById = new Map(teamsRes.value.map(t => [t.id, t]));
 
@@ -83,16 +92,7 @@ async function loadDetailForMatch(
     const isCompleted = match.status === "completed";
     const needsRosters = !isCompleted || (!match.is_forfeit && statTotalsRes.value.length === 0);
     if (needsRosters && match.home_team_id && match.away_team_id) {
-        let asOf: RosterAsOf | null = null;
-        if (isCompleted && match.scheduled_at) {
-            const seasonRes = await supabase
-                .from("seasons")
-                .select("season_number")
-                .eq("id", match.season_id)
-                .maybeSingle();
-            const seasonNumber = seasonRes.data?.season_number ?? 1;
-            asOf = {at: match.scheduled_at, trustJoinedAt: seasonNumber >= 2};
-        }
+        const asOf = isCompleted ? await rosterAsOfFor(supabase, match) : null;
         const rostersRes = await getTeamRosters(supabase, match.home_team_id, match.away_team_id, asOf);
         if (rostersRes.ok) rosters = rostersRes.value;
     }
@@ -109,6 +109,7 @@ async function loadDetailForMatch(
         rosters,
         standingMethod,
         mediaPosts: mediaRes.ok ? mediaRes.value : [],
+        mvp,
     });
 }
 

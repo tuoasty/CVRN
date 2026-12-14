@@ -38,7 +38,7 @@ export async function updateMatchResultsService(
 
         const calcResult = validateAndCalculateMatchResult(p, match, methodRes.value);
         if (!calcResult.ok) return calcResult;
-        const { homeSetsWon, awaySetsWon, homeTeamLvr, awayTeamLvr, homeTeamPoints, awayTeamPoints, homeTeamBonus, awayTeamBonus, pointDiff, setsToInsert, matchMvpPlayerId, loserMvpPlayerId } = calcResult.value;
+        const { homeSetsWon, awaySetsWon, homeTeamLvr, awayTeamLvr, homeTeamPoints, awayTeamPoints, homeTeamBonus, awayTeamBonus, pointDiff, setsToInsert } = calcResult.value;
 
         const result = await rpcReapplyMatchResult(supabase, {
             matchId:         p.matchId,
@@ -52,8 +52,6 @@ export async function updateMatchResultsService(
             homeBonus:       homeTeamBonus,
             awayBonus:       awayTeamBonus,
             pointDiff,
-            mvpPlayerId:     matchMvpPlayerId,
-            loserMvpPlayerId,
             isForfeit:       p.isForfeit || false,
         });
 

@@ -2,8 +2,8 @@ import {describe, expect, it} from "vitest";
 import {allowedMediaTypes, canWriteMediaType, mediaWritersFor} from "@/shared/auth/mediaAccess";
 
 describe("allowedMediaTypes", () => {
-    it("gives graphics its five types", () => {
-        expect(allowedMediaTypes(["graphics"])).toEqual(["gfx", "totw", "potw", "champion", "feature"]);
+    it("gives graphics its six types", () => {
+        expect(allowedMediaTypes(["graphics"])).toEqual(["gfx", "totw", "potw", "champion", "feature", "results"]);
     });
 
     it("gives media video only", () => {
@@ -11,7 +11,7 @@ describe("allowedMediaTypes", () => {
     });
 
     it("unions graphics and media", () => {
-        expect(allowedMediaTypes(["graphics", "media"])).toEqual(["gfx", "video", "totw", "potw", "champion", "feature"]);
+        expect(allowedMediaTypes(["graphics", "media"])).toEqual(["gfx", "video", "totw", "potw", "champion", "feature", "results"]);
     });
 
     it("gives admin and super_admin every type", () => {
@@ -33,6 +33,8 @@ describe("canWriteMediaType", () => {
         [["media"], "video", true],
         [["admin"], "clip", true],
         [["graphics", "media"], "video", true],
+        [["graphics"], "results", true],
+        [["media"], "results", false],
     ] as const)("%j writing %s is %s", (groups, type, allowed) => {
         expect(canWriteMediaType([...groups], type)).toBe(allowed);
     });

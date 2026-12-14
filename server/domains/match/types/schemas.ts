@@ -26,8 +26,6 @@ export const CompleteMatchSchema = z.object({
         homeScore: z.number().int().nonnegative(),
         awayScore: z.number().int().nonnegative(),
     })),
-    matchMvpPlayerId: z.uuid().nullish(),
-    loserMvpPlayerId: z.uuid().nullish(),
     scheduledDate: z.string().nullish(),
     scheduledTime: z.string().nullish(),
     timezone: z.string().nullish(),
@@ -64,3 +62,17 @@ export const SeasonWeekSchema = z.object({
     week: z.number().int().positive(),
 })
 export type SeasonWeekInput = z.infer<typeof SeasonWeekSchema>
+
+export const SaveMatchResultSchema = z.object({
+    matchId: z.uuid(),
+    playerId: z.uuid(),
+    title: z.string().trim().optional(),
+    authorId: z.uuid().optional(),
+    postId: z.uuid().optional(),
+})
+export type SaveMatchResultInput = z.infer<typeof SaveMatchResultSchema>
+
+export const SeasonIdSchema = z.object({
+    seasonId: z.uuid(),
+})
+export type SeasonIdInput = z.infer<typeof SeasonIdSchema>

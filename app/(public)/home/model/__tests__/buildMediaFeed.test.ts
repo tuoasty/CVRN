@@ -21,6 +21,14 @@ describe("buildMediaFeed", () => {
         expect(out.map(p => p.id)).toEqual([keep.id]);
     });
 
+    it("leaves out results posts, pinned or not", () => {
+        const results = makePost({type: "results"});
+        const pinnedResults = makePost({type: "results", is_pinned: true, pinned_at: "2026-11-01T00:00:00Z"});
+        const keep = makePost({type: "gfx"});
+        const out = buildMediaFeed([results, pinnedResults, keep], new Set());
+        expect(out.map(p => p.id)).toEqual([keep.id]);
+    });
+
     it("keeps a video post with only a YouTube url", () => {
         const yt = makePost({type: "video", image_url: null, video_url: "https://youtu.be/abcdefghijk"});
         const twitch = makePost({type: "video", image_url: null, video_url: "https://www.twitch.tv/videos/123"});

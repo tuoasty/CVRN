@@ -35,8 +35,6 @@ export function validateAndCalculateMatchResult(
     let awayTeamBonus: number | null = null;
     let pointDiff: number | null = null;
     let setsToInsert = input.sets;
-    let matchMvpPlayerId: string | null = input.matchMvpPlayerId || null;
-    let loserMvpPlayerId: string | null = input.loserMvpPlayerId || null;
 
     if (input.isForfeit) {
         if (!input.forfeitingTeam) {
@@ -76,8 +74,6 @@ export function validateAndCalculateMatchResult(
                 awayTeamBonus,
                 pointDiff,
                 setsToInsert,
-                matchMvpPlayerId: null,
-                loserMvpPlayerId: null,
             });
         }
 
@@ -120,9 +116,6 @@ export function validateAndCalculateMatchResult(
                 awayTeamBonus = 0;
             }
         }
-
-        matchMvpPlayerId = null;
-        loserMvpPlayerId = null;
     } else {
         const expectedMinSets = match.best_of === 5 ? 3 : 2;
         const expectedMaxSets = match.best_of;
@@ -170,9 +163,6 @@ export function validateAndCalculateMatchResult(
             totalHomePoints += set.homeScore;
             totalAwayPoints += set.awayScore;
         });
-
-        matchMvpPlayerId = input.matchMvpPlayerId || null;
-        loserMvpPlayerId = input.loserMvpPlayerId || null;
 
         if (match.match_type === "season") {
             const setDiff = homeSetsWon - awaySetsWon;
@@ -222,7 +212,5 @@ export function validateAndCalculateMatchResult(
         awayTeamBonus,
         pointDiff,
         setsToInsert,
-        matchMvpPlayerId,
-        loserMvpPlayerId,
     });
 }

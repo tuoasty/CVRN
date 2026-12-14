@@ -1,10 +1,10 @@
 import type {AccessGroup} from "@/shared/types/accessGroup";
 import type {MediaPostType} from "@/server/domains/media/types";
 
-const ALL_MEDIA_TYPES: MediaPostType[] = ["gfx", "video", "news", "recap", "clip", "totw", "potw", "article", "champion", "feature"];
+const ALL_MEDIA_TYPES: MediaPostType[] = ["gfx", "video", "news", "recap", "clip", "totw", "potw", "article", "champion", "feature", "results"];
 
 const GROUP_MEDIA_TYPES: Partial<Record<AccessGroup, readonly MediaPostType[]>> = {
-    graphics: ["gfx", "totw", "potw", "champion", "feature"],
+    graphics: ["gfx", "totw", "potw", "champion", "feature", "results"],
     media: ["video"],
 };
 

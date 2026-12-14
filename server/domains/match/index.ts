@@ -25,6 +25,11 @@ export {voidMatchService} from "./commands/voidMatch";
 export {updateMatchScheduleService} from "./commands/updateMatchSchedule";
 export {updateMatchResultsService} from "./commands/updateMatchResults";
 export {deleteMatchService} from "./commands/deleteMatch";
+export {saveMatchResult} from "./commands/saveMatchResult";
+export type {SaveMatchResultCommand, SaveMatchResultOutput} from "./commands/saveMatchResult";
+export {getMatchResultCandidates, candidatesForMatch} from "./queries/getMatchResultCandidates";
+export {getSeasonMatchMvps} from "./queries/getSeasonMatchMvps";
+export {rosterAsOfFor} from "./helpers/rosterAsOf";
 export {validateAndCalculateMatchResult} from "./helpers/validateAndCalculateMatchResult";
 export {toMatchWithDetails} from "./helpers/toMatchWithDetails";
 export type {
@@ -50,6 +55,10 @@ export type {
     RawMatchOfficial,
     MatchWithDetailsRow,
     MatchSitemapRow,
+    MatchMvp,
+    MatchResultTeam,
+    SaveMatchResultInput,
+    SeasonIdInput,
 } from "./types";
 export {
     CreateMatchSchema,
@@ -60,4 +69,6 @@ export {
     MatchIdSchema,
     MatchSetsSchema,
     SeasonWeekSchema,
+    SaveMatchResultSchema,
+    SeasonIdSchema,
 } from "./types";

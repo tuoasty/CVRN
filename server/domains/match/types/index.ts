@@ -1,4 +1,5 @@
 import {Match, MatchSet} from "@/shared/types/db";
+import type {RosterPlayer} from "../queries/getTeamRosters";
 
 export interface InsertMatchDto {
     id?: string;
@@ -33,6 +34,8 @@ export type SeasonPlayoffSchedule = {
 };
 
 export type {
+    SaveMatchResultInput,
+    SeasonIdInput,
     CreateMatchInput,
     CreateMatchesInput,
     UpdateMatchScheduleInput,
@@ -44,6 +47,8 @@ export type {
 } from "./schemas";
 
 export {
+    SaveMatchResultSchema,
+    SeasonIdSchema,
     CreateMatchSchema,
     CreateMatchesSchema,
     CompleteMatchSchema,
@@ -56,8 +61,6 @@ export {
 
 export type MatchResultInput = {
     sets: Array<{setNumber: number; homeScore: number; awayScore: number}>;
-    matchMvpPlayerId?: string | null;
-    loserMvpPlayerId?: string | null;
     isForfeit?: boolean;
     forfeitingTeam?: "home" | "away" | "both";
 };
@@ -80,8 +83,6 @@ export type MatchResultOutput = {
     awayTeamBonus: number | null;
     pointDiff: number | null;
     setsToInsert: Array<{setNumber: number; homeScore: number; awayScore: number}>;
-    matchMvpPlayerId: string | null;
-    loserMvpPlayerId: string | null;
 };
 
 export type RawMatchOfficial = {
@@ -152,3 +153,18 @@ export interface PlayerRecentMatch {
     opponentSets: number | null;
     setScores: {team: number; opponent: number}[];
 }
+
+export interface MatchMvp {
+    matchId: string;
+    playerId: string;
+    teamId: string;
+    name: string;
+    username: string | null;
+    avatarUrl: string | null;
+}
+
+export type MatchResultTeam = {
+    teamId: string;
+    name: string;
+    players: RosterPlayer[];
+};

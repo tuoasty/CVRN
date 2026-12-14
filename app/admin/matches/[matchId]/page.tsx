@@ -41,6 +41,8 @@ export default async function AdminMatchDetailPage({params}: PageProps) {
                     </Link>
                     <MatchMediaDialog
                         matchId={matchId}
+                        match={result.value.match}
+                        mvp={result.value.mvp ?? null}
                         mediaPosts={result.value.mediaPosts}
                         defaultTitle={buildMatchMediaTitle({
                             homeTeamName: result.value.homeTeam?.name,
