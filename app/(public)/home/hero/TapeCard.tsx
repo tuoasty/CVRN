@@ -89,15 +89,19 @@ function Leader({cell, align}: {cell: LeaderCell | null; align: "left" | "right"
     );
 }
 
-export function TapeRows({tape, inward = false}: {tape: Tape; inward?: boolean}) {
+export type TapeRowSet = "all" | "season" | "playoffs";
+
+export function TapeRows({tape, inward = false, rows = "all"}: {tape: Tape; inward?: boolean; rows?: TapeRowSet}) {
     const homeAlign = inward ? "right" : "left";
     const awayAlign = inward ? "left" : "right";
     const h = tape.home;
     const a = tape.away;
-    if (!(h && a) && tape.matchups.length === 0) return null;
+    const showStanding = rows !== "playoffs";
+    const matchups = rows === "season" ? [] : tape.matchups;
+    if (!(h && a && showStanding) && matchups.length === 0) return null;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-x-3">
-            {h && a && (
+            {h && a && showStanding && (
                 <>
                     <Row inward={inward} label="Record" home={h.record} away={a.record} better={better(parseInt(h.record), parseInt(a.record))} />
                     {(h.rating !== null || a.rating !== null) && (
@@ -111,7 +115,7 @@ export function TapeRows({tape, inward = false}: {tape: Tape; inward?: boolean})
                     )}
                 </>
             )}
-            {tape.matchups.map(m => (
+            {matchups.map(m => (
                 <div key={m.category} className="contents">
                     <Leader cell={m.home} align={homeAlign} />
                     <div className="self-center text-center text-[11px] font-medium uppercase tracking-wider text-muted-foreground">{m.label}</div>

@@ -9,7 +9,7 @@ import type {Team} from "@/shared/types/db";
 import GFXImageDialog from "@/app/features/media/GFXImageDialog";
 import {TeamMark, TodayMark} from "@/app/(public)/home/sections/TeamMark";
 import {TapeRows} from "@/app/(public)/home/hero/TapeCard";
-import {HERO_ROW_HEIGHT, PORTRAIT_MAX_RATIO} from "@/app/(public)/home/hero/GfxFrame";
+import {HERO_ROW_HEIGHT, HERO_ROW_MIN_HEIGHT, PORTRAIT_MAX_RATIO} from "@/app/(public)/home/hero/GfxFrame";
 import {postRatio} from "@/app/(public)/home/model/ratio";
 import {formatRegionDate, formatRegionTime} from "@/app/(public)/home/model/format";
 import {isRegionToday} from "@/app/(public)/home/model/phase";
@@ -107,7 +107,7 @@ function Card({detail, extras, centered}: Props & {centered: boolean}) {
             )}
             {extras?.tape && (
                 <div className={centered ? "mt-5" : "mt-3"}>
-                    <TapeRows tape={extras.tape} inward={centered} />
+                    <TapeRows tape={extras.tape} inward={centered} rows={match.match_type === "playoffs" ? "playoffs" : "season"} />
                 </div>
             )}
         </>
@@ -130,17 +130,17 @@ export default function MatchHero({detail, extras}: Props) {
     const portrait = ratio < PORTRAIT_MAX_RATIO;
 
     return (
-        <section aria-label="Match" className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_HEIGHT, portrait && "lg:justify-center")}>
+        <section aria-label="Match" className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_MIN_HEIGHT, portrait && "lg:justify-center")}>
             <button
                 type="button"
                 onClick={() => setGfxOpen(true)}
                 aria-label={`View ${gfx.title} full size`}
-                className="relative w-full shrink-0 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground lg:h-full lg:w-auto lg:max-w-[60%]"
+                className={cn("relative w-full shrink-0 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground lg:w-auto lg:max-w-[60%] lg:self-start", HERO_ROW_HEIGHT)}
                 style={{aspectRatio: ratio}}
             >
                 <Image src={gfx.image_url} alt="" fill priority sizes="(max-width: 1024px) 100vw, 860px" className="object-contain" />
             </button>
-            <div className={cn("min-w-0 flex-1 lg:overflow-y-auto", portrait && "lg:max-w-[560px]")}>
+            <div className={cn("min-w-0 flex-1", portrait && "lg:max-w-[560px]")}>
                 <Card detail={detail} extras={extras} centered={false} />
             </div>
             <GFXImageDialog url={gfx.image_url} title={gfx.title} open={gfxOpen} onOpenChange={setGfxOpen} />
