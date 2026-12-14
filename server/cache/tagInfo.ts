@@ -100,8 +100,8 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Raw Stats",
         description:
             "Raw (unpublished) per-player box-score totals and percentile ranks read directly off player_match_stats, independent of the Publish gate on the Stats tag. Ranks are strength-of-schedule adjusted, so match result changes regenerate it too. Held for 7 days.",
-        readCount: 5,
-        affects: "Player detail API, stats summary API",
+        readCount: 6,
+        affects: "Home results and hero stat leaders, player detail API, stats summary API",
     },
     [CACHE_TAGS.boosters]: {
         label: "Boosters",

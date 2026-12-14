@@ -455,7 +455,7 @@ export const getCachedMatchStatTotals = unstable_cache(
         return unwrap(await getMatchStatTotalsByMatchIds(createPublicClient(), matchIds), "getCachedMatchStatTotals");
     },
     ["public:match-stat-totals"],
-    {tags: [CACHE_TAGS.stats], revalidate: STATS_REVALIDATE_SECONDS},
+    {tags: [CACHE_TAGS.stats, CACHE_TAGS.rawStats], revalidate: RAW_STATS_REVALIDATE_SECONDS},
 );
 
 export const getCachedSeasonAwards = unstable_cache(
