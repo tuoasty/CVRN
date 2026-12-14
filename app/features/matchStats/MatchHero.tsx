@@ -14,7 +14,9 @@ import {postRatio} from "@/app/(public)/home/model/ratio";
 import {formatRegionDate, formatRegionTime} from "@/app/(public)/home/model/format";
 import {isRegionToday} from "@/app/(public)/home/model/phase";
 import {getMatchTypeLabel, parseMatchNumber} from "@/app/utils/matchLabel";
-import {buildPublicTeamHref} from "@/app/utils/matchDetailHref";
+import {buildPublicPlayerHref, buildPublicTeamHref} from "@/app/utils/matchDetailHref";
+import {MvpLine} from "@/app/features/matches/MvpLine";
+import {pickMatchGraphics} from "./model/matchGraphics";
 import type {MatchExtras} from "./loadMatchExtras";
 
 type Props = {detail: MatchDetail; extras: MatchExtras | null};
@@ -100,6 +102,9 @@ function Card({detail, extras, centered}: Props & {centered: boolean}) {
                     ))}
                 </div>
             )}
+            {detail.mvp && (
+                <MvpLine mvp={{name: detail.mvp.name, href: buildPublicPlayerHref(detail.mvp.username), avatarUrl: detail.mvp.avatarUrl}} />
+            )}
             {extras?.tape && (
                 <div className={centered ? "mt-5" : "mt-3"}>
                     <TapeRows tape={extras.tape} inward={centered} />
@@ -111,7 +116,7 @@ function Card({detail, extras, centered}: Props & {centered: boolean}) {
 
 export default function MatchHero({detail, extras}: Props) {
     const [gfxOpen, setGfxOpen] = useState(false);
-    const gfx = detail.mediaPosts.find(p => p.type === "gfx" && p.image_url) ?? null;
+    const gfx = pickMatchGraphics(detail).top;
 
     if (!gfx?.image_url) {
         return (

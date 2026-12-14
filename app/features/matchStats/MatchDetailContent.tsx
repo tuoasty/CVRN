@@ -10,7 +10,8 @@ import MatchHero from "@/app/features/matchStats/MatchHero";
 import MatchCrew from "@/app/features/matchStats/MatchCrew";
 import {MatchTeamSwitch, type TeamSide} from "@/app/features/matchStats/MatchTeamSwitch";
 import PreMatchComparison from "@/app/features/matchStats/preMatch/PreMatchComparison";
-import MatchVodSection from "@/app/features/media/MatchVodSection";
+import MatchMediaRow from "@/app/features/matchStats/MatchMediaRow";
+import {pickMatchGraphics} from "@/app/features/matchStats/model/matchGraphics";
 import type {MatchExtras} from "./loadMatchExtras";
 
 type Props = {
@@ -80,7 +81,8 @@ export default function MatchDetailContent({detail, extras}: Props) {
     const isCompleted = match.status === "completed";
     const isPlayable = isCompleted && !match.is_forfeit;
     const hasStats = statTotals.length > 0;
-    const vod = detail.mediaPosts.find(p => p.type === "video") ?? null;
+    const vod = detail.mediaPosts.find(p => p.type === "video" && p.video_url) ?? null;
+    const lowerGraphic = pickMatchGraphics(detail).lower;
     const players = extras?.players ?? null;
     const setOptions = [
         {value: "0", label: "Total"},
@@ -145,9 +147,9 @@ export default function MatchDetailContent({detail, extras}: Props) {
                 <p className="mt-8 text-sm text-muted-foreground">This match was forfeited, so there is no box score.</p>
             )}
 
-            {vod && (
+            {(vod || lowerGraphic) && (
                 <div className="mt-11">
-                    <MatchVodSection post={vod} />
+                    <MatchMediaRow vod={vod} results={lowerGraphic} />
                 </div>
             )}
         </div>
