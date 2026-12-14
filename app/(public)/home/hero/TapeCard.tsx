@@ -90,15 +90,15 @@ function Leader({cell, align}: {cell: LeaderCell | null; align: "left" | "right"
     );
 }
 
-export type TapeRowSet = "all" | "season" | "playoffs";
+export type TapeRowSet = "season" | "playoffs";
 
-export function TapeRows({tape, inward = false, rows = "all"}: {tape: Tape; inward?: boolean; rows?: TapeRowSet}) {
+export function TapeRows({tape, rows, inward = false}: {tape: Tape; rows: TapeRowSet; inward?: boolean}) {
     const homeAlign = inward ? "right" : "left";
     const awayAlign = inward ? "left" : "right";
     const h = tape.home;
     const a = tape.away;
-    const showStanding = rows !== "playoffs";
-    const matchups = rows === "season" ? [] : tape.matchups;
+    const showStanding = rows === "season";
+    const matchups = rows === "playoffs" ? tape.matchups : [];
     if (!(h && a && showStanding) && matchups.length === 0) return null;
     return (
         <div className="grid grid-cols-[minmax(0,1fr)_max-content_minmax(0,1fr)] gap-x-3">
@@ -162,7 +162,7 @@ function MatchCard({item}: {item: MatchItem}) {
             )}
             {item.mvp && <MvpLine mvp={item.mvp} />}
             <div className="mt-2">
-                <TapeRows tape={item.tape} />
+                <TapeRows tape={item.tape} rows={item.isPlayoff ? "playoffs" : "season"} />
             </div>
         </div>
     );

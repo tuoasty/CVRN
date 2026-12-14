@@ -2,7 +2,7 @@
 
 import {useState} from "react";
 import {cn} from "@/lib/utils";
-import {GfxFrame, HERO_ROW_HEIGHT, PORTRAIT_MAX_RATIO} from "./GfxFrame";
+import {GfxFrame, HERO_ROW_HEIGHT, HERO_ROW_MIN_HEIGHT, PORTRAIT_MAX_RATIO} from "./GfxFrame";
 import {TapeCard} from "./TapeCard";
 import {HeroThumbs} from "./HeroThumbs";
 import {ChampionLockup} from "./ChampionLockup";
@@ -31,9 +31,9 @@ export function HeroSection({items, seasonLabel}: {items: HeroItem[]; seasonLabe
     return (
         <section aria-label="Featured" className="page-wide mt-5 flex flex-col">
             {thumbs}
-            <div className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_HEIGHT, portrait && "lg:justify-center")}>
-                {item.image && <GfxFrame key={item.key} image={item.image} priority={index === 0} />}
-                <div className={cn("min-w-0 flex-1 lg:overflow-y-auto", portrait && "lg:max-w-[560px]")}>
+            <div className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_MIN_HEIGHT, portrait && "lg:justify-center")}>
+                {item.image && <GfxFrame key={item.key} image={item.image} priority={index === 0} className={cn("lg:self-start", HERO_ROW_HEIGHT)} />}
+                <div className={cn("min-w-0 flex-1", portrait && "lg:max-w-[560px]")}>
                     <TapeCard item={item} />
                 </div>
             </div>

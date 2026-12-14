@@ -85,6 +85,7 @@ export type HeroItem =
           awaySets: number | null;
           setScores: { home: number; away: number }[];
           tape: Tape;
+          isPlayoff: boolean;
           mvp: { name: string; href: string | null; avatarUrl: string | null } | null;
           href: string | null;
       }

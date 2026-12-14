@@ -234,6 +234,7 @@ export function buildHomeView(input: HomeInput): HomeView {
                     resolvePlayer,
                     teamName: id => teamById.get(id)?.name ?? null,
                 }),
+                isPlayoff: m.match.match_type === "playoffs",
                 mvp: mvp && isMvpVisible(m.match, mvp)
                     ? {name: mvp.name, href: buildPublicPlayerHref(mvp.username), avatarUrl: mvp.avatarUrl}
                     : null,
