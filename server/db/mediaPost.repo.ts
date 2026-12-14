@@ -246,7 +246,7 @@ export async function findMatchMediaByMatchIds(supabase: DBClient, matchIds: str
     const { data, error } = await supabase
         .from('media_posts')
         .select('*')
-        .in('type', ['gfx', 'video'])
+        .in('type', ['gfx', 'video', 'results'])
         .in('match_id', matchIds)
     if (error) return Err(serializeError(error, 'DB_ERROR'))
     return Ok((data ?? []) as unknown as MediaPost[])
@@ -279,4 +279,14 @@ export async function findRoundMediaBySeasonIds(supabase: DBClient, seasonIds: s
         .not('round_key', 'is', null)
     if (error) return Err(serializeError(error, 'DB_ERROR'))
     return Ok((data ?? []) as unknown as MediaPost[])
+}
+
+export async function findHiddenResultsPostIds(supabase: DBClient): Promise<Result<string[]>> {
+    const { data, error } = await supabase
+        .from('media_posts')
+        .select('id, matches!media_posts_match_id_fkey!inner(status, is_forfeit)')
+        .eq('type', 'results')
+        .or('status.neq.completed,is_forfeit.is.true', { referencedTable: 'matches' })
+    if (error) return Err(serializeError(error, 'DB_ERROR'))
+    return Ok((data ?? []).map(row => row.id))
 }

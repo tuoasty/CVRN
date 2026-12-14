@@ -224,8 +224,6 @@ export async function syncPlayoffResults(
           sets: sheetMatch.sets,
           isForfeit: sheetMatch.isForfeit,
           forfeitingTeam,
-          matchMvpPlayerId: null,
-          loserMvpPlayerId: null,
         },
         {
           best_of: match.best_of,
@@ -253,8 +251,6 @@ export async function syncPlayoffResults(
         homeBonus: calc.homeTeamBonus,
         awayBonus: calc.awayTeamBonus,
         pointDiff: calc.pointDiff,
-        mvpPlayerId: null,
-        loserMvpPlayerId: null,
         isForfeit: sheetMatch.isForfeit,
       };
 

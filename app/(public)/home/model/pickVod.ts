@@ -26,7 +26,7 @@ export function pickVod(input: {
 
     const pool = vods.filter(v => !input.heroMatchIds.has(v.match.match.id)).sort((a, b) => time(b.match) - time(a.match));
     if (pool.length === 0) return null;
-    const withGfx = new Set(input.posts.filter(p => p.type === "gfx" && p.match_id).map(p => p.match_id as string));
+    const withGfx = new Set(input.posts.filter(p => (p.type === "gfx" || p.type === "results") && p.match_id).map(p => p.match_id as string));
     const cutoff = input.now.getTime() - RECENT_MS;
     const recent = pool.filter(v => time(v.match) >= cutoff);
     return recent.find(v => withGfx.has(v.match.match.id)) ?? recent[0] ?? pool[0];

@@ -47,7 +47,7 @@ function Leader({cell, category}: {cell: LeaderCell; category: LeaderCategory}) 
             <span className="font-mono text-sm font-semibold tabular-nums">{cell.value}</span>
         </>
     );
-    const cls = "inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+    const cls = "relative z-10 inline-flex items-center gap-1.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
     return (
         <Tooltip>
             <TooltipTrigger asChild>
@@ -151,7 +151,7 @@ function LeaderTable({days, withRound}: {days: ResultDay[]; withRound: boolean})
                             const byCategory = new Map(row.leaders.map(l => [l.category, l.cell]));
                             const score = scoreOf(row);
                             return (
-                                <tr key={row.matchId} className="hover:bg-muted/40">
+                                <tr key={row.matchId} className={cn("hover:bg-muted/40", row.href && "group relative")}>
                                     {withRound && (
                                         <td className="truncate px-2 py-2 font-mono text-[10px] uppercase text-muted-foreground">{row.roundCode ?? ""}</td>
                                     )}
@@ -166,7 +166,7 @@ function LeaderTable({days, withRound}: {days: ResultDay[]; withRound: boolean})
                                             <Link
                                                 href={row.href}
                                                 aria-label={`${row.home.name} ${score} ${row.away.name}, match page`}
-                                                className="font-mono text-base font-semibold tabular-nums underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                                                className="font-mono text-base font-semibold tabular-nums underline-offset-4 outline-none after:absolute after:inset-0 group-hover:underline focus-visible:after:outline focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-foreground"
                                             >
                                                 {score}
                                             </Link>

@@ -52,6 +52,9 @@ export type PlayoffConfig =
 export type PlayoffBracket =
     Database["public"]["Tables"]["playoff_brackets"]["Row"];
 
+export type MatchMvpRow =
+    Database["public"]["Tables"]["match_mvps"]["Row"];
+
 export type BracketContest =
     Database["public"]["Tables"]["bracket_contests"]["Row"];
 

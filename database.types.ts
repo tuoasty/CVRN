@@ -638,6 +638,71 @@ export type Database = {
         }
         Relationships: []
       }
+      match_mvps: {
+        Row: {
+          match_id: string
+          player_id: string
+          team_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          match_id: string
+          player_id: string
+          team_id: string
+          updated_at?: string
+        }
+        Update: {
+          match_id?: string
+          player_id?: string
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_mvps_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_mvps_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_mvps_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "v_leaderboard_identity"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_mvps_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "standings"
+            referencedColumns: ["team_id"]
+          },
+          {
+            foreignKeyName: "match_mvps_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_mvps_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "v_player_leaderboard"
+            referencedColumns: ["team_id"]
+          },
+        ]
+      }
       match_officials: {
         Row: {
           created_at: string
@@ -773,9 +838,7 @@ export type Database = {
           home_team_points: number | null
           id: string
           is_forfeit: boolean | null
-          loser_mvp_player_id: string | null
           match_code: string | null
-          match_mvp_player_id: string | null
           match_type: Database["public"]["Enums"]["match_type"]
           point_diff: number | null
           scheduled_at: string | null
@@ -800,9 +863,7 @@ export type Database = {
           home_team_points?: number | null
           id?: string
           is_forfeit?: boolean | null
-          loser_mvp_player_id?: string | null
           match_code?: string | null
-          match_mvp_player_id?: string | null
           match_type?: Database["public"]["Enums"]["match_type"]
           point_diff?: number | null
           scheduled_at?: string | null
@@ -826,9 +887,7 @@ export type Database = {
           home_team_points?: number | null
           id?: string
           is_forfeit?: boolean | null
-          loser_mvp_player_id?: string | null
           match_code?: string | null
-          match_mvp_player_id?: string | null
           match_type?: Database["public"]["Enums"]["match_type"]
           point_diff?: number | null
           scheduled_at?: string | null
@@ -879,34 +938,6 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "v_player_leaderboard"
             referencedColumns: ["team_id"]
-          },
-          {
-            foreignKeyName: "matches_loser_mvp_player_id_fkey"
-            columns: ["loser_mvp_player_id"]
-            isOneToOne: false
-            referencedRelation: "players"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matches_loser_mvp_player_id_fkey"
-            columns: ["loser_mvp_player_id"]
-            isOneToOne: false
-            referencedRelation: "v_leaderboard_identity"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matches_match_mvp_player_id_fkey"
-            columns: ["match_mvp_player_id"]
-            isOneToOne: false
-            referencedRelation: "players"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "matches_match_mvp_player_id_fkey"
-            columns: ["match_mvp_player_id"]
-            isOneToOne: false
-            referencedRelation: "v_leaderboard_identity"
-            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "matches_season_id_fkey"
@@ -3502,9 +3533,7 @@ export type Database = {
           p_home_points?: number
           p_home_sets_won: number
           p_is_forfeit?: boolean
-          p_loser_mvp_player_id?: string
           p_match_id: string
-          p_mvp_player_id?: string
           p_point_diff?: number
           p_scheduled_at?: string
           p_sets: Json
@@ -3524,9 +3553,7 @@ export type Database = {
           home_team_points: number | null
           id: string
           is_forfeit: boolean | null
-          loser_mvp_player_id: string | null
           match_code: string | null
-          match_mvp_player_id: string | null
           match_type: Database["public"]["Enums"]["match_type"]
           point_diff: number | null
           scheduled_at: string | null
@@ -3973,9 +4000,7 @@ export type Database = {
           home_team_points: number | null
           id: string
           is_forfeit: boolean | null
-          loser_mvp_player_id: string | null
           match_code: string | null
-          match_mvp_player_id: string | null
           match_type: Database["public"]["Enums"]["match_type"]
           point_diff: number | null
           scheduled_at: string | null
@@ -4002,9 +4027,7 @@ export type Database = {
           p_home_points?: number
           p_home_sets_won: number
           p_is_forfeit?: boolean
-          p_loser_mvp_player_id?: string
           p_match_id: string
-          p_mvp_player_id?: string
           p_point_diff?: number
           p_sets: Json
         }
@@ -4023,9 +4046,7 @@ export type Database = {
           home_team_points: number | null
           id: string
           is_forfeit: boolean | null
-          loser_mvp_player_id: string | null
           match_code: string | null
-          match_mvp_player_id: string | null
           match_type: Database["public"]["Enums"]["match_type"]
           point_diff: number | null
           scheduled_at: string | null
@@ -4159,9 +4180,7 @@ export type Database = {
           home_team_points: number | null
           id: string
           is_forfeit: boolean | null
-          loser_mvp_player_id: string | null
           match_code: string | null
-          match_mvp_player_id: string | null
           match_type: Database["public"]["Enums"]["match_type"]
           point_diff: number | null
           scheduled_at: string | null

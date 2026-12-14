@@ -24,7 +24,7 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Matches",
         description:
             "Match lists, schedules, match detail pages, box scores, standings and playoff rounds. Widest blast radius.",
-        readCount: 23,
+        readCount: 26,
         affects: "Matches, match detail, standings, playoffs, home, bracket contest leaderboard and brackets",
     },
     [CACHE_TAGS.playoffs]: {
@@ -43,7 +43,7 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Players",
         description:
             "Player profiles, avatars, and rosters. Also backs the identity (names, avatars, team logos) joined onto both leaderboards.",
-        readCount: 18,
+        readCount: 19,
         affects: "Players, player detail, teams, match detail, archive, leaderboards, records",
     },
     [CACHE_TAGS.seasons]: {
@@ -60,9 +60,9 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
     },
     [CACHE_TAGS.media]: {
         label: "Media",
-        description: "Media posts, including the GFX and VOD attached to a match.",
-        readCount: 6,
-        affects: "Media page, home sidebar, match detail",
+        description: "Media posts, including the Pick'ems GFX, VOD, Results GFX and MVP attached to a match.",
+        readCount: 7,
+        affects: "Home, media page, match detail, team detail",
     },
     [CACHE_TAGS.articles]: {
         label: "Articles",
@@ -100,8 +100,8 @@ export const CACHE_TAG_INFO: Record<CacheTag, CacheTagInfo> = {
         label: "Raw Stats",
         description:
             "Raw (unpublished) per-player box-score totals and percentile ranks read directly off player_match_stats, independent of the Publish gate on the Stats tag. Ranks are strength-of-schedule adjusted, so match result changes regenerate it too. Held for 7 days.",
-        readCount: 5,
-        affects: "Player detail API, stats summary API",
+        readCount: 6,
+        affects: "Home results and hero stat leaders, player detail API, stats summary API",
     },
     [CACHE_TAGS.boosters]: {
         label: "Boosters",

@@ -1,4 +1,5 @@
 import type {MediaPost} from "@/server/domains/media/types";
+import type {MatchMvp} from "@/server/domains/match/types";
 
 export type DashboardMatchType = "season" | "playoffs";
 
@@ -12,6 +13,7 @@ export interface DashboardMatchRow {
     scheduled_at: string | null;
     home_team_id: string | null;
     away_team_id: string | null;
+    is_forfeit: boolean | null;
     playoff_round: string | null;
 }
 
@@ -29,8 +31,12 @@ export interface DashboardMatch {
     playoffRound: string | null;
     home: DashboardTeam;
     away: DashboardTeam;
+    status: string;
+    isForfeit: boolean;
     gfx: MediaPost | null;
     vod: MediaPost | null;
+    results: MediaPost | null;
+    mvp: MatchMvp | null;
 }
 
 export interface DashboardRound {

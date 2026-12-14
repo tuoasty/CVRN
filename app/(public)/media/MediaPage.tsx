@@ -70,7 +70,7 @@ function MediaCard({ post, authorName, onVideoClick, onGfxClick }: {
     onGfxClick: (post: MediaPost) => void
 }) {
     const isVideo = post.type === 'video' || post.type === 'feature' || post.type === 'recap'
-    const isImage = post.type === 'gfx' || post.type === 'totw' || post.type === 'potw'
+    const isImage = post.type === 'gfx' || post.type === 'totw' || post.type === 'potw' || post.type === 'results'
     const thumbnail = resolveMediaThumbnail(post.image_url, post.video_url)
 
     function handleClick() {
@@ -170,10 +170,10 @@ function Pagination({ page, totalPages, onPage }: { page: number; totalPages: nu
 }
 
 const FILTER_TYPES: Record<MediaFilterType, MediaPost['type'][]> = {
-    all:      ['gfx', 'video', 'feature', 'news', 'recap', 'totw', 'potw'],
+    all:      ['gfx', 'video', 'feature', 'news', 'recap', 'totw', 'potw', 'results'],
     videos:   ['video'],
     features: ['feature'],
-    gfx:      ['gfx', 'totw', 'potw'],
+    gfx:      ['gfx', 'totw', 'potw', 'results'],
     clips:    ['clip'],
 }
 

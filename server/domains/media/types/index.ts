@@ -1,6 +1,6 @@
-export type MediaPostType = 'gfx' | 'video' | 'news' | 'recap' | 'clip' | 'totw' | 'potw' | 'article' | 'champion' | 'feature'
+export type MediaPostType = 'gfx' | 'video' | 'news' | 'recap' | 'clip' | 'totw' | 'potw' | 'article' | 'champion' | 'feature' | 'results'
 
-export type MatchMediaSlot = Extract<MediaPostType, 'gfx' | 'video'>
+export type MatchMediaSlot = Extract<MediaPostType, 'gfx' | 'video' | 'results'>
 
 export interface MediaPost {
     id: string
@@ -46,7 +46,7 @@ export interface InsertMediaPostDto {
 }
 
 export interface CreateMediaInput {
-    type: 'gfx' | 'video' | 'clip' | 'totw' | 'potw' | 'champion' | 'feature'
+    type: 'gfx' | 'video' | 'clip' | 'totw' | 'potw' | 'champion' | 'feature' | 'results'
     title: string
     description?: string | null
     imageFile?: File | null

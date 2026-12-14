@@ -15,6 +15,9 @@ import {
     CompleteMatchSchema,
     VoidMatchSchema,
     SeasonWeekSchema,
+    MatchIdSchema,
+    SaveMatchResultSchema,
+    SeasonIdSchema,
 } from "@/server/domains/match";
 import {GetPlayoffScheduleSchema} from "@/server/domains/playoff";
 import {
@@ -38,7 +41,10 @@ import {
     getWeekSchedule,
     updateMatchResultsService,
     updateMatchScheduleService,
-    voidMatchService
+    voidMatchService,
+    saveMatchResult,
+    getMatchResultCandidates,
+    getSeasonMatchMvps,
 } from "@/server/domains/match";
 
 export async function createMatchesAction(input: unknown) {
@@ -214,4 +220,48 @@ export async function getRecentMatchesAction(seasonId: string, limit: number = 5
     if (!limitParsed.success) return Err({message: "Invalid limit", code: "VALIDATION_ERROR"});
     const supabase = await createServerSupabase();
     return getRecentMatches(supabase, seasonParsed.data, limitParsed.data);
+}
+
+export async function saveMatchResultAction(formData: FormData) {
+    const parsed = SaveMatchResultSchema.safeParse({
+        matchId:  formData.get("matchId"),
+        playerId: formData.get("playerId"),
+        title:    formData.get("title") || undefined,
+        authorId: formData.get("authorId") || undefined,
+        postId:   formData.get("postId") || undefined,
+    });
+    if (!parsed.success) return Err({message: parsed.error.issues.map(i => i.message).join(", "), code: "VALIDATION_ERROR"});
+
+    const supabase = await createServerSupabase();
+    const guard = await requireGroups(supabase, ["admin", "graphics"], { action: "saveMatchResult", target: parsed.data });
+    if (!guard.ok) return guard;
+
+    const imageFile = formData.get("imageFile") as File | null;
+    const result = await saveMatchResult(supabase, {
+        matchId:   parsed.data.matchId,
+        playerId:  parsed.data.playerId,
+        title:     parsed.data.title || null,
+        authorId:  parsed.data.authorId ?? null,
+        imageFile: imageFile && imageFile.size > 0 ? imageFile : null,
+        postId:    parsed.data.postId ?? null,
+        userId:    guard.value.userId,
+    });
+    if (result.ok) revalidatePublicData([CACHE_TAGS.media]);
+    return result;
+}
+
+export async function getMatchResultCandidatesAction(input: unknown) {
+    const parsed = MatchIdSchema.safeParse(input);
+    if (!parsed.success) return Err({message: "Invalid match ID", code: "VALIDATION_ERROR"});
+    const supabase = await createServerSupabase();
+    const guard = await requireGroups(supabase, ["admin", "graphics"]);
+    if (!guard.ok) return guard;
+    return getMatchResultCandidates(supabase, parsed.data.matchId);
+}
+
+export async function getSeasonMatchMvpsAction(input: unknown) {
+    const parsed = SeasonIdSchema.safeParse(input);
+    if (!parsed.success) return Err({message: "Invalid season ID", code: "VALIDATION_ERROR"});
+    const supabase = await createServerSupabase();
+    return getSeasonMatchMvps(supabase, parsed.data.seasonId);
 }

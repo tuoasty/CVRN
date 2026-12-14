@@ -13,15 +13,15 @@ export function HeroSection({items, seasonLabel}: {items: HeroItem[]; seasonLabe
     if (items.length === 0) return null;
     const index = Math.min(selected, items.length - 1);
     const item = items[index];
-    const thumbs = <HeroThumbs items={items} selected={index} onSelect={setSelected} className="mt-4" />;
+    const thumbs = <HeroThumbs items={items} selected={index} onSelect={setSelected} className="mb-4 lg:order-last lg:mb-0 lg:mt-4" />;
 
     if (item.kind === "champion" && !item.image) {
         return (
-            <section aria-label="Featured" className="page-wide mt-5">
+            <section aria-label="Featured" className="page-wide mt-5 flex flex-col">
+                {thumbs}
                 <div className={HERO_ROW_HEIGHT}>
                     <ChampionLockup item={item} seasonLabel={seasonLabel} />
                 </div>
-                {thumbs}
             </section>
         );
     }
@@ -29,14 +29,14 @@ export function HeroSection({items, seasonLabel}: {items: HeroItem[]; seasonLabe
     const portrait = !!item.image && item.image.ratio < PORTRAIT_MAX_RATIO;
 
     return (
-        <section aria-label="Featured" className="page-wide mt-5">
+        <section aria-label="Featured" className="page-wide mt-5 flex flex-col">
+            {thumbs}
             <div className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_HEIGHT, portrait && "lg:justify-center")}>
                 {item.image && <GfxFrame key={item.key} image={item.image} priority={index === 0} />}
                 <div className={cn("min-w-0 flex-1 lg:overflow-y-auto", portrait && "lg:max-w-[560px]")}>
                     <TapeCard item={item} />
                 </div>
             </div>
-            {thumbs}
         </section>
     );
 }

@@ -1,6 +1,6 @@
 import {describe, expect, it} from "vitest";
 import type {MediaPost, MediaPostType} from "@/server/domains/media/types";
-import {filterTeamMedia, mediaSubline} from "../teamMedia";
+import {filterTeamMedia, mediaOpenKind, mediaSubline} from "../teamMedia";
 
 function post(id: string, type: MediaPostType, o: Partial<MediaPost> = {}): MediaPost {
     return {
@@ -69,6 +69,15 @@ describe("filterTeamMedia match media", () => {
             input,
         );
         expect(out.map((p) => p.id)).toEqual(["matchGfx", "matchVod"]);
+    });
+});
+
+describe("results posts", () => {
+    it("keeps a results post on the team's match, labels it Results and opens it as an image", () => {
+        const results = post("results", "results", {match_id: "m1", season_id: null, image_url: "https://x/r.png"});
+        expect(filterTeamMedia([results], input).map((p) => p.id)).toEqual(["results"]);
+        expect(mediaSubline(results)).toBe("Results");
+        expect(mediaOpenKind(results)).toBe("image");
     });
 });
 

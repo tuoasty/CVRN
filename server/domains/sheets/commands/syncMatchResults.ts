@@ -265,8 +265,6 @@ export async function syncMatchResults(
                 sets: result.sets,
                 isForfeit,
                 forfeitingTeam,
-                matchMvpPlayerId: null,
-                loserMvpPlayerId: null,
             };
 
             const calcResult = validateAndCalculateMatchResult(matchInput, matchContext, standingMethod);
@@ -289,8 +287,6 @@ export async function syncMatchResults(
                 homeBonus: calc.homeTeamBonus,
                 awayBonus: calc.awayTeamBonus,
                 pointDiff: calc.pointDiff,
-                mvpPlayerId: null,
-                loserMvpPlayerId: null,
                 isForfeit,
                 scheduledAt,
             };

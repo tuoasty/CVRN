@@ -10,14 +10,16 @@ import MatchMediaSlotPanel from '@/app/features/media/MatchMediaSlot'
 import { cn } from '@/lib/utils'
 import type { MatchMediaSlot as Slot, MediaPost } from '@/server/domains/media'
 
-const SLOT_META: Record<Slot, { label: string; Icon: typeof ImageIcon }> = {
-    gfx:   { label: 'GFX', Icon: ImageIcon },
+type BasicSlot = Exclude<Slot, 'results'>
+
+const SLOT_META: Record<BasicSlot, { label: string; Icon: typeof ImageIcon }> = {
+    gfx:   { label: "Pick'ems", Icon: ImageIcon },
     video: { label: 'VOD', Icon: Video },
 }
 
 interface MatchMediaSlotButtonProps {
     matchId: string
-    slot: Slot
+    slot: BasicSlot
     current: MediaPost | null
     onChanged?: () => void
     defaultTitle?: string
@@ -47,7 +49,7 @@ export default function MatchMediaSlotButton({ matchId, slot, current, onChanged
                     <DialogHeader>
                         <DialogTitle>Match {label}</DialogTitle>
                         <DialogDescription>
-                            One {label} per match. Removing it unlinks the post — it stays in the media feed.
+                            One per match. Removing it unlinks the post and keeps it in the media feed.
                         </DialogDescription>
                     </DialogHeader>
                     <MatchMediaSlotPanel

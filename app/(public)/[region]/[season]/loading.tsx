@@ -26,7 +26,18 @@ function Rows({ count, height = "h-10" }: { count: number; height?: string }) {
 export default function HomeLoading() {
     return (
         <div className="pb-20">
-            <div className="page-wide mt-5">
+            <div className="page-wide mt-5 flex flex-col">
+                <div className="mb-4 [container-type:inline-size] lg:order-last lg:mb-0 lg:mt-4">
+                    <div className="flex gap-2 overflow-hidden pb-1 lg:[--th:calc((100cqw_-_48px)*9/112)]">
+                        {Array.from({ length: 7 }).map((_, i) => (
+                            <div key={i} className="shrink-0">
+                                <Skeleton className="h-24 w-[171px] rounded-none lg:h-[var(--th)] lg:w-[calc(var(--th)*16/9)]" />
+                                <div className="mt-1.5 h-0.5" />
+                                <div className="mt-1 h-4" />
+                            </div>
+                        ))}
+                    </div>
+                </div>
                 <div className={cn("flex flex-col gap-6 lg:flex-row lg:gap-10", HERO_ROW_HEIGHT)}>
                     <Skeleton className="aspect-video w-full rounded-none lg:h-full lg:w-auto lg:max-w-[60%]" />
                     <div className="min-w-0 flex-1 space-y-4">
@@ -41,17 +52,6 @@ export default function HomeLoading() {
                         </div>
                         {Array.from({ length: 8 }).map((_, i) => (
                             <Skeleton key={i} className="h-7 w-full rounded-sm" />
-                        ))}
-                    </div>
-                </div>
-                <div className="mt-4 [container-type:inline-size]">
-                    <div className="flex gap-2 overflow-hidden pb-1 lg:[--th:calc((100cqw_-_48px)*9/112)]">
-                        {Array.from({ length: 7 }).map((_, i) => (
-                            <div key={i} className="shrink-0">
-                                <Skeleton className="h-24 w-[171px] rounded-none lg:h-[var(--th)] lg:w-[calc(var(--th)*16/9)]" />
-                                <div className="mt-1.5 h-0.5" />
-                                <div className="mt-1 h-4" />
-                            </div>
                         ))}
                     </div>
                 </div>

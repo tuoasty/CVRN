@@ -6,10 +6,10 @@ import { findMediaPostsPaged } from '@/server/db/mediaPost.repo'
 import { GetPagedMediaInput, MediaFilterType, PagedMediaResult } from '../types'
 
 const FILTER_TYPE_MAP: Record<MediaFilterType, string[]> = {
-    all:      ['gfx', 'video', 'feature', 'news', 'recap', 'totw', 'potw'],
+    all:      ['gfx', 'video', 'feature', 'news', 'recap', 'totw', 'potw', 'results'],
     videos:   ['video'],
     features: ['feature'],
-    gfx:      ['gfx'],
+    gfx:      ['gfx', 'results'],
     clips:    ['clip'],
 }
 

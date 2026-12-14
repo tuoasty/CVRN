@@ -3,6 +3,7 @@ import type { DashboardMatch, DashboardTeam } from "@/server/domains/admin";
 import { DefaultTeamLogo } from "@/app/components/ui/DefaultTeamLogo";
 import { buildMatchMediaTitle } from "@/app/utils/matchLabel";
 import MatchMediaSlotButton from "@/app/features/media/MatchMediaSlotButton";
+import MatchResultsSlotButton from "@/app/features/media/MatchResultsSlotButton";
 import { useGroups } from "@/app/admin/AdminRoleProvider";
 import { allowedMediaTypes } from "@/shared/auth/mediaAccess";
 
@@ -44,6 +45,16 @@ export default function DashboardMatchLine({ match, onChanged }: { match: Dashbo
             <div className="flex items-center">
                 {mediaTypes.includes("gfx") ? <MatchMediaSlotButton matchId={match.id} slot="gfx" current={match.gfx} defaultTitle={defaultTitle} onChanged={onChanged} /> : <div className="h-10 w-10 sm:h-8 sm:w-8" aria-hidden />}
                 {mediaTypes.includes("video") ? <MatchMediaSlotButton matchId={match.id} slot="video" current={match.vod} defaultTitle={defaultTitle} onChanged={onChanged} /> : <div className="h-10 w-10 sm:h-8 sm:w-8" aria-hidden />}
+                {mediaTypes.includes("results") ? (
+                    <MatchResultsSlotButton
+                        matchId={match.id}
+                        match={{ status: match.status, is_forfeit: match.isForfeit }}
+                        mvp={match.mvp}
+                        current={match.results}
+                        defaultTitle={defaultTitle}
+                        onChanged={onChanged}
+                    />
+                ) : <div className="h-10 w-10 sm:h-8 sm:w-8" aria-hidden />}
             </div>
         </div>
     );
